@@ -5,6 +5,8 @@ import { ArrowLeft, Loader2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { authService } from "@/services/auth";
+import { apiError } from "@/services/api";
 
 export const Route = createFileRoute("/auth/forgot")({
   head: () => ({ meta: [{ title: "Forgot password — PulseCRM" }] }),
@@ -25,15 +27,23 @@ function ForgotPage() {
     }
     setError(null);
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 600));
-    setLoading(false);
-    toast.success("OTP sent to your email");
-    navigate({ to: "/auth/otp", search: { email } });
+    try {
+      await authService.forgotPassword(email.trim());
+      toast.success("If this email has an account, a 6-digit reset code has been sent");
+      navigate({ to: "/auth/otp", search: { email: email.trim() } });
+    } catch (err) {
+      toast.error(apiError(err, "Could not send the reset code"));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div>
-      <Link to="/auth/login" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link
+        to="/auth/login"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
         <ArrowLeft className="h-4 w-4" /> Back to sign in
       </Link>
       <h1 className="mt-4 font-display text-3xl font-bold tracking-tight">Forgot password?</h1>

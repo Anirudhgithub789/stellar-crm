@@ -2,21 +2,24 @@ package com.stellarcrm.backend.controller;
 
 import com.stellarcrm.backend.entity.Lead;
 import com.stellarcrm.backend.service.LeadService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/leads")
-@CrossOrigin(origins = "*")
 public class LeadController {
 
-    @Autowired
-    private LeadService leadService;
+    private final LeadService leadService;
+
+    public LeadController(LeadService leadService) {
+        this.leadService = leadService;
+    }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public Lead addLead(@RequestBody Lead lead) {
         return leadService.addLead(lead);
     }
@@ -27,19 +30,18 @@ public class LeadController {
     }
 
     @GetMapping("/{id}")
-    public Optional<Lead> getLeadById(@PathVariable Long id) {
+    public Lead getLeadById(@PathVariable Long id) {
         return leadService.getLeadById(id);
     }
 
     @PutMapping("/{id}")
-    public Lead updateLead(@PathVariable Long id,
-                           @RequestBody Lead lead) {
+    public Lead updateLead(@PathVariable Long id, @RequestBody Lead lead) {
         return leadService.updateLead(id, lead);
     }
 
     @DeleteMapping("/{id}")
-    public String deleteLead(@PathVariable Long id) {
+    public Map<String, String> deleteLead(@PathVariable Long id) {
         leadService.deleteLead(id);
-        return "Lead deleted successfully";
+        return Map.of("message", "Lead deleted successfully");
     }
 }

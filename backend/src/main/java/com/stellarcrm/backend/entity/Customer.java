@@ -26,8 +26,10 @@ public class Customer {
     @Column(nullable = false)
     private String city;
 
-    @Column(nullable = false)
     private String address;
+
+    @Column(length = 2000)
+    private String notes;
 
     @Column(nullable = false)
     private String status;
@@ -36,7 +38,7 @@ public class Customer {
     @JoinColumn(name = "employee_id")
     private User assignedEmployee;
 
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public Customer() {
@@ -92,6 +94,14 @@ public class Customer {
 
     public void setAddress(String address) {
         this.address = address;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
     }
 
     public String getStatus() {

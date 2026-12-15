@@ -1,4 +1,5 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Mail,
@@ -8,52 +9,25 @@ import {
   User,
   CalendarClock,
   DollarSign,
-  MessageSquare,
   CircleDot,
   Video,
   Pencil,
+  Loader2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  seedDealsFor,
-  seedMeetingsFor,
-  seedActivityFor,
-  type Customer,
-} from "@/data/customers";
-import { customersService } from "@/services/crm";
+import { customerStatuses, type Customer } from "@/data/customers";
+import { dealStages, stageTone, type DealStage } from "@/data/deals";
+import { meetingTypes, type MeetingType } from "@/data/meetings";
+import { customersService, dealsService, meetingsService } from "@/services/crm";
+import { apiError } from "@/services/api";
+import { formatMoney, initials, matchOption, parseLocal, timeAgo } from "@/lib/normalize";
 
 export const Route = createFileRoute("/_app/customers/$id")({
   head: ({ params }) => ({ meta: [{ title: `Customer ${params.id} — PulseCRM` }] }),
-  loader: async ({ params }) => {
-  try {
-    const response = await customersService.get(params.id);
-    const c = response.data;
-
-    if (!c) throw notFound();
-
-    const customer: Customer = {
-      id: String(c.id),
-      name: c.customerName,
-      company: c.company,
-      email: c.email,
-      phone: c.phone,
-      city: c.city,
-      status: c.status,
-      assignedTo: c.assignedEmployee?.fullName ?? "",
-      notes: c.notes ?? "",
-      createdAt: c.createdAt,
-    };
-
-    return { customer };
-  } catch (error) {
-    console.error("Failed to load customer", error);
-    throw notFound();
-  }
-},
   component: CustomerDetail,
 });
 
@@ -64,12 +38,168 @@ const statusTone: Record<Customer["status"], string> = {
   Prospect: "bg-warning/20 text-warning",
 };
 
+type CustomerDeal = {
+  id: string;
+  title: string;
+  value: number;
+  stage: DealStage;
+  closeDate: string;
+  createdAt: string;
+};
+type CustomerMeeting = {
+  id: string;
+  title: string;
+  when: string;
+  at: string;
+  type: MeetingType;
+  status: string;
+};
+type Activity = { at: string; who: string; what: string; tone: "success" | "primary" | "muted" };
+
+const formatWhen = (value: string) => {
+  const d = parseLocal(value);
+  return d
+    ? d.toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : "—";
+};
+
 function CustomerDetail() {
-  const data = Route.useLoaderData();
-  const customer = data.customer as Customer;
-  const deals = seedDealsFor(customer.id);
-  const meetings = seedMeetingsFor(customer.id);
-  const activities = seedActivityFor(customer.id);
+  const { id } = Route.useParams();
+  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [deals, setDeals] = useState<CustomerDeal[]>([]);
+  const [meetings, setMeetings] = useState<CustomerMeeting[]>([]);
+  const [state, setState] = useState<"loading" | "ready" | "missing" | "error">("loading");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    setState("loading");
+    (async () => {
+      try {
+        const [cRes, dRes, mRes] = await Promise.all([
+          customersService.get(id),
+          dealsService.list(),
+          meetingsService.list(),
+        ]);
+        if (cancelled) return;
+        const c = cRes.data;
+        setCustomer({
+          id: String(c.id),
+          name: c.customerName ?? "",
+          company: c.company ?? "",
+          email: c.email ?? "",
+          phone: c.phone ?? "",
+          city: c.city ?? "",
+          address: c.address ?? "",
+          status: matchOption(c.status, customerStatuses, "Prospect"),
+          assignedTo: c.assignedEmployee?.fullName ?? "Unassigned",
+          notes: c.notes ?? "",
+          createdAt: c.createdAt ?? "",
+        });
+        setDeals(
+          (dRes.data as any[])
+            .filter((d) => String(d.customer?.id) === String(c.id))
+            .map((d) => ({
+              id: String(d.id),
+              title: d.dealName ?? "",
+              value: Number(d.amount ?? 0),
+              stage: matchOption(d.stage, dealStages, "New", { "Proposal Sent": "Proposal" }),
+              closeDate: d.expectedClosingDate ?? "",
+              createdAt: d.createdAt ?? "",
+            })),
+        );
+        setMeetings(
+          (mRes.data as any[])
+            .filter((m) => String(m.customer?.id) === String(c.id))
+            .map((m) => ({
+              id: String(m.id),
+              title: m.title ?? "",
+              at: m.meetingDateTime ?? "",
+              when: formatWhen(m.meetingDateTime),
+              type: matchOption(m.meetingType, meetingTypes, "In-person"),
+              status: m.status ?? "",
+            }))
+            .sort((a, b) => b.at.localeCompare(a.at)),
+        );
+        setState("ready");
+      } catch (err: any) {
+        if (cancelled) return;
+        if (err?.response?.status === 404) {
+          setState("missing");
+        } else {
+          setError(apiError(err, "Could not load this customer"));
+          setState("error");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  const activities = useMemo<Activity[]>(() => {
+    if (!customer) return [];
+    const list: Activity[] = [];
+    if (customer.createdAt)
+      list.push({
+        at: customer.createdAt,
+        who: "System",
+        what: "added this customer",
+        tone: "muted",
+      });
+    deals.forEach((d) => {
+      if (d.createdAt)
+        list.push({
+          at: d.createdAt,
+          who: customer.assignedTo,
+          what: `opened deal “${d.title}”`,
+          tone: "primary",
+        });
+      if (d.stage === "Won" && d.closeDate)
+        list.push({
+          at: d.closeDate,
+          who: "Deal",
+          what: `“${d.title}” won (${formatMoney(d.value)})`,
+          tone: "success",
+        });
+    });
+    meetings.forEach((m) =>
+      list.push({ at: m.at, who: "Meeting", what: `“${m.title}”`, tone: "primary" }),
+    );
+    return list
+      .filter((a) => parseLocal(a.at))
+      .sort((a, b) => parseLocal(b.at)!.getTime() - parseLocal(a.at)!.getTime());
+  }, [customer, deals, meetings]);
+
+  if (state === "loading") {
+    return (
+      <div className="flex items-center justify-center py-24 text-muted-foreground">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading customer…
+      </div>
+    );
+  }
+
+  if (state !== "ready" || !customer) {
+    return (
+      <div className="mx-auto max-w-md py-24 text-center">
+        <h1 className="font-display text-2xl font-bold">
+          {state === "missing" ? "Customer not found" : "Something went wrong"}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {state === "missing" ? "This customer may have been deleted." : error}
+        </p>
+        <Button asChild className="mt-6 bg-gradient-primary text-primary-foreground">
+          <Link to="/customers">Back to customers</Link>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -80,11 +210,20 @@ function CustomerDetail() {
           </Link>
         </Button>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm">
-            <MessageSquare className="mr-2 h-4 w-4" /> Message
+          <Button asChild variant="outline" size="sm">
+            <a href={`mailto:${customer.email}`}>
+              <Mail className="mr-2 h-4 w-4" /> Email
+            </a>
           </Button>
-          <Button size="sm" className="bg-gradient-primary text-primary-foreground">
-            <Pencil className="mr-2 h-4 w-4" /> Edit
+          <Button asChild variant="outline" size="sm">
+            <a href={`tel:${customer.phone.replace(/\s/g, "")}`}>
+              <Phone className="mr-2 h-4 w-4" /> Call
+            </a>
+          </Button>
+          <Button asChild size="sm" className="bg-gradient-primary text-primary-foreground">
+            <Link to="/customers" search={{ q: customer.email }}>
+              <Pencil className="mr-2 h-4 w-4" /> Edit
+            </Link>
           </Button>
         </div>
       </div>
@@ -95,7 +234,7 @@ function CustomerDetail() {
         <CardContent className="-mt-14 flex flex-wrap items-end gap-4 sm:flex-nowrap">
           <Avatar className="h-24 w-24 border-4 border-card shadow-glow">
             <AvatarFallback className="bg-gradient-primary text-2xl font-bold text-primary-foreground">
-              {customer.name.split(" ").map((s) => s[0]).slice(0, 2).join("")}
+              {initials(customer.name)}
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1 pb-2">
@@ -103,13 +242,14 @@ function CustomerDetail() {
               <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
                 {customer.name}
               </h1>
-              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusTone[customer.status]}`}>
+              <span
+                className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusTone[customer.status]}`}
+              >
                 {customer.status}
               </span>
             </div>
             <p className="text-sm text-muted-foreground">
-              {customer.company} · Customer ID{" "}
-              <span className="font-mono">{customer.id}</span>
+              {customer.company} · Customer ID <span className="font-mono">{customer.id}</span>
             </p>
           </div>
           <div className="grid grid-cols-3 gap-3 pb-2 sm:gap-6">
@@ -138,9 +278,16 @@ function CustomerDetail() {
               <InfoRow icon={Mail} label="Email" value={customer.email} />
               <InfoRow icon={Phone} label="Phone" value={customer.phone} />
               <InfoRow icon={MapPin} label="City" value={customer.city} />
+              {customer.address && (
+                <InfoRow icon={MapPin} label="Address" value={customer.address} />
+              )}
               <InfoRow icon={Building2} label="Company" value={customer.company} />
               <InfoRow icon={User} label="Owner" value={customer.assignedTo} />
-              <InfoRow icon={CalendarClock} label="Created" value={customer.createdAt} />
+              <InfoRow
+                icon={CalendarClock}
+                label="Created"
+                value={formatWhen(customer.createdAt)}
+              />
             </CardContent>
           </Card>
 
@@ -150,7 +297,8 @@ function CustomerDetail() {
             </CardHeader>
             <CardContent>
               <p className="whitespace-pre-line text-sm text-muted-foreground">
-                {customer.notes ?? "No notes yet — start by adding context about this customer."}
+                {customer.notes ||
+                  "No notes yet. Add context about this customer from the Edit form."}
               </p>
             </CardContent>
           </Card>
@@ -161,7 +309,7 @@ function CustomerDetail() {
           <Tabs defaultValue="activity">
             <TabsList className="w-full justify-start">
               <TabsTrigger value="activity">Activity</TabsTrigger>
-              <TabsTrigger value="deals">Previous Deals</TabsTrigger>
+              <TabsTrigger value="deals">Deals</TabsTrigger>
               <TabsTrigger value="meetings">Meetings</TabsTrigger>
             </TabsList>
 
@@ -171,32 +319,36 @@ function CustomerDetail() {
                   <CardTitle className="font-display text-base">Activity Timeline</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ul className="space-y-4">
-                    {activities.map((a, i) => (
-                      <li key={i} className="flex gap-3">
-                        <div className="mt-1 flex flex-col items-center">
-                          <CircleDot
-                            className={`h-3 w-3 ${
-                              a.tone === "success"
-                                ? "text-success"
-                                : a.tone === "primary"
-                                ? "text-primary"
-                                : "text-muted-foreground"
-                            }`}
-                          />
-                          {i !== activities.length - 1 && (
-                            <span className="mt-1 h-full w-px bg-border" />
-                          )}
-                        </div>
-                        <div className="min-w-0 pb-3">
-                          <p className="text-sm">
-                            <span className="font-semibold">{a.who}</span> {a.what}
-                          </p>
-                          <p className="text-xs text-muted-foreground">{a.when}</p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                  {activities.length === 0 ? (
+                    <EmptyState text="No activity yet." />
+                  ) : (
+                    <ul className="space-y-4">
+                      {activities.map((a, i) => (
+                        <li key={i} className="flex gap-3">
+                          <div className="mt-1 flex flex-col items-center">
+                            <CircleDot
+                              className={`h-3 w-3 ${
+                                a.tone === "success"
+                                  ? "text-success"
+                                  : a.tone === "primary"
+                                    ? "text-primary"
+                                    : "text-muted-foreground"
+                              }`}
+                            />
+                            {i !== activities.length - 1 && (
+                              <span className="mt-1 h-full w-px bg-border" />
+                            )}
+                          </div>
+                          <div className="min-w-0 pb-3">
+                            <p className="text-sm">
+                              <span className="font-semibold">{a.who}</span> {a.what}
+                            </p>
+                            <p className="text-xs text-muted-foreground">{timeAgo(a.at)}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
@@ -204,9 +356,10 @@ function CustomerDetail() {
             <TabsContent value="deals" className="mt-4">
               <Card className="shadow-soft">
                 <CardHeader>
-                  <CardTitle className="font-display text-base">Previous Deals</CardTitle>
+                  <CardTitle className="font-display text-base">Deals</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
+                  {deals.length === 0 && <EmptyState text="No deals with this customer yet." />}
                   {deals.map((d) => (
                     <div
                       key={d.id}
@@ -218,21 +371,16 @@ function CustomerDetail() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{d.title}</p>
                         <p className="truncate text-xs text-muted-foreground">
-                          {d.id} · Closed {d.closedAt}
+                          #{d.id} · Expected close {d.closeDate || "—"}
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="font-semibold">${d.value.toLocaleString()}</p>
-                        <Badge
-                          variant="secondary"
-                          className={
-                            d.stage === "Won"
-                              ? "bg-success/15 text-success"
-                              : "bg-warning/20 text-warning"
-                          }
+                        <p className="font-semibold">{formatMoney(d.value)}</p>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-xs font-medium ${stageTone[d.stage]}`}
                         >
                           {d.stage}
-                        </Badge>
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -246,6 +394,9 @@ function CustomerDetail() {
                   <CardTitle className="font-display text-base">Meeting History</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
+                  {meetings.length === 0 && (
+                    <EmptyState text="No meetings with this customer yet." />
+                  )}
                   {meetings.map((m) => (
                     <div
                       key={m.id}
@@ -254,6 +405,8 @@ function CustomerDetail() {
                       <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
                         {m.type === "Video" ? (
                           <Video className="h-5 w-5" />
+                        ) : m.type === "Phone" ? (
+                          <Phone className="h-5 w-5" />
                         ) : (
                           <MapPin className="h-5 w-5" />
                         )}
@@ -275,6 +428,10 @@ function CustomerDetail() {
   );
 }
 
+function EmptyState({ text }: { text: string }) {
+  return <p className="py-6 text-center text-sm text-muted-foreground">{text}</p>;
+}
+
 function InfoRow({
   icon: Icon,
   label,
@@ -291,7 +448,7 @@ function InfoRow({
       </div>
       <div className="min-w-0">
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="truncate font-medium">{value}</p>
+        <p className="truncate font-medium">{value || "—"}</p>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
-import { Bell, MessageSquare, Moon, Search, Sun, LogOut, User as UserIcon, Menu } from "lucide-react";
+import { Moon, Search, Sun, LogOut, User as UserIcon, Menu } from "lucide-react";
+import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
@@ -13,12 +14,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 
 export function AppTopbar({ onMenuClick }: { onMenuClick: () => void }) {
   const { theme, toggle } = useTheme();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [search, setSearch] = useState("");
 
   const initials = (user?.name ?? "U")
     .split(" ")
@@ -29,29 +30,35 @@ export function AppTopbar({ onMenuClick }: { onMenuClick: () => void }) {
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-background/70 px-4 backdrop-blur-xl md:px-6">
-      <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenuClick} aria-label="Open menu">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="lg:hidden"
+        onClick={onMenuClick}
+        aria-label="Open menu"
+      >
         <Menu className="h-5 w-5" />
       </Button>
 
-      <div className="relative hidden max-w-md flex-1 md:block">
+      <form
+        className="relative hidden max-w-md flex-1 md:block"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const q = search.trim();
+          navigate({ to: "/customers", search: q ? { q } : {} });
+        }}
+      >
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Search customers, deals, tasks..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="Search customers"
+          placeholder="Search customers by name, company, email or city..."
           className="h-10 rounded-full border-transparent bg-muted pl-10 focus-visible:border-ring focus-visible:bg-background"
         />
-      </div>
+      </form>
 
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
-        <Button variant="ghost" size="icon" aria-label="Messages" className="relative">
-          <MessageSquare className="h-5 w-5" />
-          <Badge className="absolute -right-1 -top-1 h-4 min-w-4 justify-center rounded-full bg-primary p-0 text-[10px]">
-            3
-          </Badge>
-        </Button>
-        <Button variant="ghost" size="icon" aria-label="Notifications" className="relative">
-          <Bell className="h-5 w-5" />
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-destructive" />
-        </Button>
         <Button variant="ghost" size="icon" aria-label="Toggle theme" onClick={toggle}>
           {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
         </Button>

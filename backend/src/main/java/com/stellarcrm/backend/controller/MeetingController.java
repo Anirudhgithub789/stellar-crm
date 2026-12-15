@@ -2,21 +2,24 @@ package com.stellarcrm.backend.controller;
 
 import com.stellarcrm.backend.entity.Meeting;
 import com.stellarcrm.backend.service.MeetingService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/meetings")
-@CrossOrigin(origins = "*")
 public class MeetingController {
 
-    @Autowired
-    private MeetingService meetingService;
+    private final MeetingService meetingService;
+
+    public MeetingController(MeetingService meetingService) {
+        this.meetingService = meetingService;
+    }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public Meeting addMeeting(@RequestBody Meeting meeting) {
         return meetingService.addMeeting(meeting);
     }
@@ -27,19 +30,18 @@ public class MeetingController {
     }
 
     @GetMapping("/{id}")
-    public Optional<Meeting> getMeetingById(@PathVariable Long id) {
+    public Meeting getMeetingById(@PathVariable Long id) {
         return meetingService.getMeetingById(id);
     }
 
     @PutMapping("/{id}")
-    public Meeting updateMeeting(@PathVariable Long id,
-                                 @RequestBody Meeting meeting) {
+    public Meeting updateMeeting(@PathVariable Long id, @RequestBody Meeting meeting) {
         return meetingService.updateMeeting(id, meeting);
     }
 
     @DeleteMapping("/{id}")
-    public String deleteMeeting(@PathVariable Long id) {
+    public Map<String, String> deleteMeeting(@PathVariable Long id) {
         meetingService.deleteMeeting(id);
-        return "Meeting deleted successfully";
+        return Map.of("message", "Meeting deleted successfully");
     }
 }

@@ -2,25 +2,27 @@ package com.stellarcrm.backend.controller;
 
 import com.stellarcrm.backend.entity.User;
 import com.stellarcrm.backend.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import com.stellarcrm.backend.dto.LoginRequest;
-import com.stellarcrm.backend.dto.LoginResponse;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
-@CrossOrigin(origins = "*")
 public class UserController {
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
 
     @PostMapping
-    public User registerUser(@RequestBody User user) {
-        return userService.registerUser(user);
+    @ResponseStatus(HttpStatus.CREATED)
+    public User createUser(@RequestBody User user) {
+        return userService.createUser(user);
     }
 
     @GetMapping
@@ -29,21 +31,18 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-    public Optional<User> getUserById(@PathVariable Long id) {
+    public User getUserById(@PathVariable Long id) {
         return userService.getUserById(id);
     }
+
     @PutMapping("/{id}")
-    public User updateUser(@PathVariable Long id,@RequestBody User user) {
-    return userService.updateUser(id, user);
-}
-    @DeleteMapping("/{id}")
-    public String deleteUser(@PathVariable Long id) {
-        userService.deleteUser(id);
-        return "User deleted successfully";
+    public User updateUser(@PathVariable Long id, @RequestBody User user) {
+        return userService.updateUser(id, user);
     }
 
-    @PostMapping("/login")
-    public LoginResponse login(@RequestBody LoginRequest request) {
-    return userService.loginUser(request);
-}
+    @DeleteMapping("/{id}")
+    public Map<String, String> deleteUser(@PathVariable Long id, Authentication auth) {
+        userService.deleteUser(id, auth.getName());
+        return Map.of("message", "Employee deleted successfully");
+    }
 }

@@ -2,6 +2,7 @@ package com.stellarcrm.backend.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "tasks")
@@ -29,6 +30,11 @@ public class Task {
     @ManyToOne
     @JoinColumn(name = "assigned_employee_id", nullable = false)
     private User assignedEmployee;
+
+    private String relatedTo;
+
+    @Column(updatable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
 
     public Task() {
     }
@@ -79,6 +85,18 @@ public class Task {
 
     public void setStatus(String status){
         this.status = status;
+    }
+
+    public String getRelatedTo() {
+        return relatedTo;
+    }
+
+    public void setRelatedTo(String relatedTo) {
+        this.relatedTo = relatedTo;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
     }
 
     public User getAssignedEmployee(){

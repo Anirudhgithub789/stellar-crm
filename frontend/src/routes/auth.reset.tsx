@@ -5,18 +5,27 @@ import { KeyRound, Loader2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { authService } from "@/services/auth";
+import { apiError } from "@/services/api";
 
-type Search = { email?: string };
+type Search = { email?: string; otp?: string };
 
 export const Route = createFileRoute("/auth/reset")({
   head: () => ({ meta: [{ title: "Reset password — PulseCRM" }] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     email: typeof s.email === "string" ? s.email : undefined,
+    otp:
+      typeof s.otp === "string"
+        ? s.otp
+        : typeof s.otp === "number"
+          ? String(s.otp).padStart(6, "0")
+          : undefined,
   }),
   component: ResetPage,
 });
 
 function ResetPage() {
+  const { email, otp } = Route.useSearch();
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -34,11 +43,21 @@ function ResetPage() {
   const onSubmit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     if (!validate()) return;
+    if (!email || !otp) {
+      toast.error("Your reset session expired. Request a new code.");
+      navigate({ to: "/auth/forgot" });
+      return;
+    }
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 500));
-    setLoading(false);
-    toast.success("Password updated — please sign in");
-    navigate({ to: "/auth/login" });
+    try {
+      await authService.resetPassword(email, otp, password);
+      toast.success("Password updated — please sign in");
+      navigate({ to: "/auth/login" });
+    } catch (err) {
+      toast.error(apiError(err, "Could not reset the password"));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -47,7 +66,9 @@ function ResetPage() {
         <KeyRound className="h-6 w-6" />
       </div>
       <h1 className="font-display text-3xl font-bold tracking-tight">Set a new password</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Choose a strong password you haven&apos;t used before.</p>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Choose a strong password you haven&apos;t used before.
+      </p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-5" noValidate>
         <div className="space-y-2">

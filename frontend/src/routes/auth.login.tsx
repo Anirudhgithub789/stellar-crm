@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/context/AuthContext";
+import { apiError } from "@/services/api";
 
 export const Route = createFileRoute("/auth/login")({
   head: () => ({ meta: [{ title: "Sign in — PulseCRM" }] }),
@@ -26,7 +27,7 @@ function LoginPage() {
   const validate = () => {
     const e: typeof errors = {};
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = "Enter a valid email";
-    if (password.length < 6) e.password = "At least 6 characters";
+    if (!password) e.password = "Enter your password";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -39,8 +40,8 @@ function LoginPage() {
       await login(email, password, remember);
       toast.success("Welcome back!");
       navigate({ to: "/dashboard" });
-    } catch {
-      toast.error("Login failed");
+    } catch (err) {
+      toast.error(apiError(err, "Login failed"));
     } finally {
       setLoading(false);
     }
@@ -56,9 +57,7 @@ function LoginPage() {
       </div>
 
       <h1 className="font-display text-3xl font-bold tracking-tight">Welcome back</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Sign in to continue to your dashboard.
-      </p>
+      <p className="mt-2 text-sm text-muted-foreground">Sign in to continue to your dashboard.</p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-5" noValidate>
         <div className="space-y-2">

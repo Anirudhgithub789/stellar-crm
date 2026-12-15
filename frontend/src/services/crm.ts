@@ -46,4 +46,3 @@ export const tasksService = {
   update: (id: string, data: unknown) => api.put(`/tasks/${id}`, data),
   remove: (id: string) => api.delete(`/tasks/${id}`),
 };
-export const reportsService = { overview: () => api.get("/reports/overview") };

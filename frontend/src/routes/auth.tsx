@@ -45,7 +45,9 @@ function AuthLayout() {
             </div>
           </div>
 
-          <p className="text-xs text-primary-foreground/70">© {new Date().getFullYear()} PulseCRM</p>
+          <p className="text-xs text-primary-foreground/70">
+            © {new Date().getFullYear()} PulseCRM
+          </p>
         </div>
       </div>
 

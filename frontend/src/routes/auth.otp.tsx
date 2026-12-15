@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { authService } from "@/services/auth";
+import { apiError } from "@/services/api";
 
 type Search = { email?: string };
 
@@ -27,11 +29,21 @@ function OtpPage() {
       toast.error("Enter the 6-digit code");
       return;
     }
+    if (!email) {
+      toast.error("Start again from the forgot password page");
+      navigate({ to: "/auth/forgot" });
+      return;
+    }
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 500));
-    setLoading(false);
-    toast.success("Code verified");
-    navigate({ to: "/auth/reset", search: { email } });
+    try {
+      await authService.verifyOtp(email, code);
+      toast.success("Code verified");
+      navigate({ to: "/auth/reset", search: { email, otp: code } });
+    } catch (err) {
+      toast.error(apiError(err, "Could not verify the code"));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -65,7 +77,19 @@ function OtpPage() {
 
         <p className="text-center text-sm text-muted-foreground">
           Didn&apos;t get a code?{" "}
-          <button type="button" className="font-semibold text-primary hover:underline" onClick={() => toast.info("Code resent")}>
+          <button
+            type="button"
+            className="font-semibold text-primary hover:underline"
+            onClick={async () => {
+              if (!email) return navigate({ to: "/auth/forgot" });
+              try {
+                await authService.forgotPassword(email);
+                toast.info("A new code has been sent");
+              } catch (err) {
+                toast.error(apiError(err, "Could not resend the code"));
+              }
+            }}
+          >
             Resend
           </button>
         </p>

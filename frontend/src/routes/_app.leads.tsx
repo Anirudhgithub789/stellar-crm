@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { leadsService } from "@/services/crm";
+import { apiError } from "@/services/api";
+import { useEmployeeOptions, type Option } from "@/hooks/use-crm-options";
+import { matchOption, formatMoney } from "@/lib/normalize";
 import {
   Plus,
   Search,
@@ -40,14 +43,15 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import {
-  seedLeads,
   leadStatuses,
   leadPriorities,
   leadSources,
   type Lead,
   type LeadStatus,
 } from "@/data/leads";
-import { employees } from "@/data/customers";
+
+const NONE = "none";
+type LeadRow = Lead & { assignedToId: string };
 
 export const Route = createFileRoute("/_app/leads")({
   head: () => ({ meta: [{ title: "Leads — PulseCRM" }] }),
@@ -69,55 +73,83 @@ const statusTone: Record<LeadStatus, string> = {
   Lost: "bg-destructive/15 text-destructive",
 };
 
-const emptyLead = (): Omit<Lead, "id"> => ({
+const emptyLead = (): Omit<LeadRow, "id"> => ({
   name: "",
   company: "",
   source: "Website",
   priority: "Medium",
   status: "New",
-  assignedTo: employees[0],
+  assignedTo: "",
+  assignedToId: NONE,
   phone: "",
   email: "",
   value: 0,
 });
 
 function LeadsPage() {
-  const [rows, setRows] = useState<any[]>([]);
+  const { options: employees } = useEmployeeOptions();
+  const [rows, setRows] = useState<LeadRow[]>([]);
   const [view, setView] = useState<"table" | "kanban">("kanban");
   const [query, setQuery] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("all");
 
   const [addOpen, setAddOpen] = useState(false);
-  const [editing, setEditing] = useState<Lead | null>(null);
-  const [viewing, setViewing] = useState<Lead | null>(null);
-  const [deleting, setDeleting] = useState<Lead | null>(null);
-  const [form, setForm] = useState<Omit<Lead, "id">>(emptyLead());
+  const [editing, setEditing] = useState<LeadRow | null>(null);
+  const [viewing, setViewing] = useState<LeadRow | null>(null);
+  const [deleting, setDeleting] = useState<LeadRow | null>(null);
+  const [form, setForm] = useState<Omit<LeadRow, "id">>(emptyLead());
   useEffect(() => {
-  loadLeads();
-}, []);
+    loadLeads();
+  }, []);
 
-const loadLeads = async () => {
-  try {
-    const response = await leadsService.list();
+  const loadLeads = async () => {
+    try {
+      const response = await leadsService.list();
 
-    const leads = response.data.map((l: any) => ({
-      id: l.id,
-      name: l.leadName,
-      company: l.company,
-      source: l.source,
-      priority: l.priority,
-      status: l.status,
-      assignedTo: l.assignedEmployee?.fullName ?? "",
-      phone: l.phone,
-      email: l.email,
-      value: l.expectedRevenue ?? 0,
-    }));
+      const leads: LeadRow[] = response.data.map((l: any) => ({
+        id: String(l.id),
+        name: l.leadName ?? "",
+        company: l.company ?? "",
+        source: matchOption(l.source, leadSources, "Website"),
+        priority: matchOption(l.priority, leadPriorities, "Medium"),
+        status: matchOption(l.status, leadStatuses, "New", {
+          Converted: "Won",
+          Proposal: "Proposal Sent",
+        }),
+        assignedTo: l.assignedEmployee?.fullName ?? "Unassigned",
+        assignedToId: l.assignedEmployee ? String(l.assignedEmployee.id) : NONE,
+        phone: l.phone ?? "",
+        email: l.email ?? "",
+        value: Number(l.expectedRevenue ?? 0),
+      }));
 
-    setRows(leads);
-  } catch (error) {
-    console.error("Failed to load leads", error);
-  }
-};
+      setRows(leads);
+    } catch (error) {
+      console.error("Failed to load leads", error);
+      toast.error(apiError(error, "Failed to load leads"));
+    }
+  };
+
+  const toPayload = (l: Omit<LeadRow, "id">, status: LeadStatus = l.status) => ({
+    leadName: l.name.trim(),
+    company: l.company.trim(),
+    email: l.email.trim(),
+    phone: l.phone.trim(),
+    source: l.source,
+    priority: l.priority,
+    status,
+    expectedRevenue: Math.max(0, Number(l.value) || 0),
+    assignedEmployee:
+      l.assignedToId && l.assignedToId !== NONE ? { id: Number(l.assignedToId) } : null,
+  });
+
+  const validate = () => {
+    if (!form.name.trim()) return "Lead name is required";
+    if (!form.company.trim()) return "Company is required";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return "Enter a valid email";
+    if (!form.phone.trim()) return "Phone is required";
+    return null;
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -129,8 +161,13 @@ const loadLeads = async () => {
   }, [rows, query, priorityFilter]);
 
   const grouped = useMemo(() => {
-    const map: Record<LeadStatus, Lead[]> = {
-      New: [], Contacted: [], Qualified: [], "Proposal Sent": [], Won: [], Lost: [],
+    const map: Record<LeadStatus, LeadRow[]> = {
+      New: [],
+      Contacted: [],
+      Qualified: [],
+      "Proposal Sent": [],
+      Won: [],
+      Lost: [],
     };
     filtered.forEach((l) => map[l.status].push(l));
     return map;
@@ -140,127 +177,79 @@ const loadLeads = async () => {
     setForm(emptyLead());
     setAddOpen(true);
   };
-  const openEdit = (l: Lead) => {
+  const openEdit = (l: LeadRow) => {
     setEditing(l);
     const { id: _id, ...rest } = l;
     setForm(rest);
   };
   const saveNew = async () => {
-  try {
-    const lead = {
-      leadName: form.name,
-      company: form.company,
-      email: form.email,
-      phone: form.phone,
-      source: form.source,
-      priority: form.priority,
-      status: form.status,
-      expectedRevenue: form.value,
-      assignedEmployee: {
-        id: 4,
-      },
-    };
+    const problem = validate();
+    if (problem) return toast.error(problem);
+    try {
+      await leadsService.create(toPayload(form));
+      await loadLeads();
+      setAddOpen(false);
+      setForm(emptyLead());
+      toast.success("Lead added successfully");
+    } catch (error) {
+      console.error(error);
+      toast.error(apiError(error, "Failed to add lead"));
+    }
+  };
 
-    await leadsService.create(lead);
+  const saveEdit = async () => {
+    if (!editing) return;
+    const problem = validate();
+    if (problem) return toast.error(problem);
+    try {
+      await leadsService.update(editing.id, toPayload(form));
+      await loadLeads();
+      setEditing(null);
+      setForm(emptyLead());
+      toast.success("Lead updated successfully");
+    } catch (error) {
+      console.error(error);
+      toast.error(apiError(error, "Failed to update lead"));
+    }
+  };
 
-    await loadLeads();
-
-    setAddOpen(false);
-    setForm(emptyLead());
-
-    toast.success("Lead added successfully");
-  } catch (error) {
-    console.error(error);
-    toast.error("Failed to add lead");
-  }
-};
-const saveEdit = async () => {
-  if (!editing) return;
-
-  try {
-    const lead = {
-      leadName: form.name,
-      company: form.company,
-      email: form.email,
-      phone: form.phone,
-      source: form.source,
-      priority: form.priority,
-      status: form.status,
-      expectedRevenue: form.value,
-      assignedEmployee: {
-        id: 4,
-      },
-    };
-
-    await leadsService.update(editing.id, lead);
-
-    await loadLeads();
-
-    setEditing(null);
-    setForm(emptyLead());
-
-    toast.success("Lead updated successfully");
-  } catch (error) {
-    console.error(error);
-    toast.error("Failed to update lead");
-  }
-};
-
-    const confirmDelete = async () => {
-  if (!deleting) return;
-
-  try {
-    await leadsService.remove(deleting.id);
-
-    await loadLeads();
-
-    setDeleting(null);
-
-    toast.success("Lead deleted successfully");
-  } catch (error) {
-    console.error(error);
-    toast.error("Failed to delete lead");
-  }
-};
-
-    
+  const confirmDelete = async () => {
+    if (!deleting) return;
+    try {
+      await leadsService.remove(deleting.id);
+      await loadLeads();
+      setDeleting(null);
+      toast.success("Lead deleted successfully");
+    } catch (error) {
+      console.error(error);
+      toast.error(apiError(error, "Failed to delete lead"));
+    }
+  };
 
   // Drag & drop
   const [dragging, setDragging] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<LeadStatus | null>(null);
   const onDrop = async (status: LeadStatus) => {
-  if (!dragging) return;
-
-  try {
-    const lead = rows.find((l) => l.id === dragging);
-
-    if (!lead) return;
-
-    await leadsService.update(dragging, {
-      leadName: lead.name,
-      company: lead.company,
-      email: lead.email,
-      phone: lead.phone,
-      source: lead.source,
-      priority: lead.priority,
-      status: status,
-      expectedRevenue: lead.value,
-      assignedEmployee: {
-        id: 4,
-      },
-    });
-
-    await loadLeads();
-
-    toast.success(`Moved to ${status}`);
-  } catch (error) {
-    console.error(error);
-    toast.error("Failed to move lead");
-  } finally {
+    const id = dragging;
     setDragging(null);
     setDragOver(null);
-  }
-};
+    if (!id) return;
+    const lead = rows.find((l) => l.id === id);
+    if (!lead || lead.status === status) return;
+    // Move the card right away, then save; put it back if saving fails.
+    setRows((current) => current.map((row) => (row.id === id ? { ...row, status } : row)));
+    try {
+      const { id: _id, ...rest } = lead;
+      await leadsService.update(id, toPayload(rest, status));
+      toast.success(`Moved to ${status}`);
+    } catch (error) {
+      console.error(error);
+      setRows((current) =>
+        current.map((row) => (row.id === id ? { ...row, status: lead.status } : row)),
+      );
+      toast.error(apiError(error, "Failed to move lead"));
+    }
+  };
 
   return (
     <div>
@@ -273,7 +262,10 @@ const saveEdit = async () => {
               <Button
                 variant={view === "kanban" ? "default" : "ghost"}
                 size="sm"
-                className={cn("rounded-none", view === "kanban" && "bg-gradient-primary text-primary-foreground")}
+                className={cn(
+                  "rounded-none",
+                  view === "kanban" && "bg-gradient-primary text-primary-foreground",
+                )}
                 onClick={() => setView("kanban")}
               >
                 <LayoutGrid className="mr-1.5 h-4 w-4" /> Kanban
@@ -281,13 +273,20 @@ const saveEdit = async () => {
               <Button
                 variant={view === "table" ? "default" : "ghost"}
                 size="sm"
-                className={cn("rounded-none", view === "table" && "bg-gradient-primary text-primary-foreground")}
+                className={cn(
+                  "rounded-none",
+                  view === "table" && "bg-gradient-primary text-primary-foreground",
+                )}
                 onClick={() => setView("table")}
               >
                 <TableIcon className="mr-1.5 h-4 w-4" /> Table
               </Button>
             </div>
-            <Button size="sm" onClick={openAdd} className="bg-gradient-primary text-primary-foreground">
+            <Button
+              size="sm"
+              onClick={openAdd}
+              className="bg-gradient-primary text-primary-foreground"
+            >
               <Plus className="mr-2 h-4 w-4" /> Add Lead
             </Button>
           </>
@@ -340,7 +339,9 @@ const saveEdit = async () => {
               >
                 <div className="mb-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className={`h-2.5 w-2.5 rounded-full ${statusTone[status].split(" ")[0].replace("/15", "")}`} />
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full ${statusTone[status].split(" ")[0].replace("/15", "")}`}
+                    />
                     <p className="text-sm font-semibold">{status}</p>
                   </div>
                   <Badge variant="secondary">{items.length}</Badge>
@@ -365,28 +366,47 @@ const saveEdit = async () => {
                       <div className="flex items-start gap-2">
                         <Avatar className="h-8 w-8">
                           <AvatarFallback className="bg-gradient-primary text-[10px] font-semibold text-primary-foreground">
-                            {l.name.split(" ").map((s) => s[0]).join("")}
+                            {l.name
+                              .split(" ")
+                              .map((s) => s[0])
+                              .join("")}
                           </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{l.name}</p>
                           <p className="truncate text-xs text-muted-foreground">{l.company}</p>
                         </div>
-                        <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${priorityTone[l.priority]}`}>
-                          {l.priority === "High" && <Flame className="inline h-3 w-3" />} {l.priority}
+                        <span
+                          className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${priorityTone[l.priority]}`}
+                        >
+                          {l.priority === "High" && <Flame className="inline h-3 w-3" />}{" "}
+                          {l.priority}
                         </span>
                       </div>
                       <div className="mt-3 flex items-center justify-between">
-<span className="text-xs font-semibold text-primary">
-  ₹{Number(l.value ?? 0).toLocaleString()}
-</span>                        <div className="flex gap-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
-                          <button aria-label="View" onClick={() => setViewing(l)} className="rounded p-1 hover:bg-muted">
+                        <span className="text-xs font-semibold text-primary">
+                          {formatMoney(l.value)}
+                        </span>{" "}
+                        <div className="flex gap-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
+                          <button
+                            aria-label="View"
+                            onClick={() => setViewing(l)}
+                            className="rounded p-1 hover:bg-muted"
+                          >
                             <Eye className="h-3.5 w-3.5" />
                           </button>
-                          <button aria-label="Edit" onClick={() => openEdit(l)} className="rounded p-1 hover:bg-muted">
+                          <button
+                            aria-label="Edit"
+                            onClick={() => openEdit(l)}
+                            className="rounded p-1 hover:bg-muted"
+                          >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
-                          <button aria-label="Delete" onClick={() => setDeleting(l)} className="rounded p-1 text-destructive hover:bg-destructive/10">
+                          <button
+                            aria-label="Delete"
+                            onClick={() => setDeleting(l)}
+                            className="rounded p-1 text-destructive hover:bg-destructive/10"
+                          >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
@@ -426,12 +446,17 @@ const saveEdit = async () => {
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
                             <AvatarFallback className="bg-gradient-primary text-xs font-semibold text-primary-foreground">
-                              {l.name.split(" ").map((s) => s[0]).join("")}
+                              {l.name
+                                .split(" ")
+                                .map((s) => s[0])
+                                .join("")}
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold">{l.name}</p>
-                            <p className="truncate text-xs text-muted-foreground">${l.value.toLocaleString()}</p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {formatMoney(l.value)}
+                            </p>
                           </div>
                         </div>
                       </TableCell>
@@ -440,12 +465,16 @@ const saveEdit = async () => {
                         <Badge variant="secondary">{l.source}</Badge>
                       </TableCell>
                       <TableCell>
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${priorityTone[l.priority]}`}>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-xs font-medium ${priorityTone[l.priority]}`}
+                        >
                           {l.priority}
                         </span>
                       </TableCell>
                       <TableCell>
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusTone[l.status]}`}>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusTone[l.status]}`}
+                        >
                           {l.status}
                         </span>
                       </TableCell>
@@ -454,16 +483,30 @@ const saveEdit = async () => {
                       </TableCell>
                       <TableCell className="hidden lg:table-cell">
                         <div className="text-xs text-muted-foreground">
-                          <p className="flex items-center gap-1"><Mail className="h-3 w-3" /> {l.email}</p>
-                          <p className="flex items-center gap-1"><Phone className="h-3 w-3" /> {l.phone}</p>
+                          <p className="flex items-center gap-1">
+                            <Mail className="h-3 w-3" /> {l.email}
+                          </p>
+                          <p className="flex items-center gap-1">
+                            <Phone className="h-3 w-3" /> {l.phone}
+                          </p>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" onClick={() => setViewing(l)} title="View">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setViewing(l)}
+                            title="View"
+                          >
                             <Eye className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => openEdit(l)} title="Edit">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => openEdit(l)}
+                            title="Edit"
+                          >
                             <Pencil className="h-4 w-4" />
                           </Button>
                           <Button
@@ -495,6 +538,7 @@ const saveEdit = async () => {
         form={form}
         setForm={setForm}
         onSubmit={saveNew}
+        employees={employees}
         submitLabel="Add Lead"
       />
       <LeadFormModal
@@ -505,51 +549,107 @@ const saveEdit = async () => {
         form={form}
         setForm={setForm}
         onSubmit={saveEdit}
+        employees={employees}
         submitLabel="Save Changes"
       />
 
       {/* View */}
-      <Modal open={!!viewing} onClose={() => setViewing(null)} title={viewing?.name ?? "Lead"} description={viewing?.company}>
+      <Modal
+        open={!!viewing}
+        onClose={() => setViewing(null)}
+        title={viewing?.name ?? "Lead"}
+        description={viewing?.company}
+      >
         {viewing && (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
-              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusTone[viewing.status]}`}>{viewing.status}</span>
-              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${priorityTone[viewing.priority]}`}>{viewing.priority} priority</span>
+              <span
+                className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusTone[viewing.status]}`}
+              >
+                {viewing.status}
+              </span>
+              <span
+                className={`rounded-full px-2.5 py-1 text-xs font-medium ${priorityTone[viewing.priority]}`}
+              >
+                {viewing.priority} priority
+              </span>
               <Badge variant="secondary">{viewing.source}</Badge>
               <Badge variant="secondary">Owner · {viewing.assignedTo}</Badge>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <InfoBlock label="Email" value={viewing.email} icon={<Mail className="h-4 w-4" />} />
               <InfoBlock label="Phone" value={viewing.phone} icon={<Phone className="h-4 w-4" />} />
-              <InfoBlock label="Deal value" value={`$${viewing.value.toLocaleString()}`} icon={<Flame className="h-4 w-4" />} />
-              <InfoBlock label="Lead ID" value={viewing.id} icon={<span className="text-xs">#</span>} />
+              <InfoBlock
+                label="Deal value"
+                value={formatMoney(viewing.value)}
+                icon={<Flame className="h-4 w-4" />}
+              />
+              <InfoBlock
+                label="Lead ID"
+                value={viewing.id}
+                icon={<span className="text-xs">#</span>}
+              />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => { const l = viewing; setViewing(null); openEdit(l); }}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const l = viewing;
+                  setViewing(null);
+                  openEdit(l);
+                }}
+              >
                 <Pencil className="mr-2 h-4 w-4" /> Edit
               </Button>
-              <Button onClick={() => setViewing(null)} className="bg-gradient-primary text-primary-foreground">Close</Button>
+              <Button
+                onClick={() => setViewing(null)}
+                className="bg-gradient-primary text-primary-foreground"
+              >
+                Close
+              </Button>
             </div>
           </div>
         )}
       </Modal>
 
       {/* Delete */}
-      <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Delete lead?" description={deleting?.name} size="sm">
-        <p className="text-sm text-muted-foreground">This lead will be removed from your pipeline permanently.</p>
+      <Modal
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        title="Delete lead?"
+        description={deleting?.name}
+        size="sm"
+      >
+        <p className="text-sm text-muted-foreground">
+          This lead will be removed from your pipeline permanently.
+        </p>
         <div className="mt-6 flex justify-end gap-2">
-          <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
-          <Button variant="destructive" onClick={confirmDelete}>Delete</Button>
+          <Button variant="outline" onClick={() => setDeleting(null)}>
+            Cancel
+          </Button>
+          <Button variant="destructive" onClick={confirmDelete}>
+            Delete
+          </Button>
         </div>
       </Modal>
     </div>
   );
 }
 
-function InfoBlock({ label, value, icon }: { label: string; value: string; icon: React.ReactNode }) {
+function InfoBlock({
+  label,
+  value,
+  icon,
+}: {
+  label: string;
+  value: string;
+  icon: React.ReactNode;
+}) {
   return (
     <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">{icon} {label}</p>
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        {icon} {label}
+      </p>
       <p className="mt-1 truncate text-sm font-semibold">{value}</p>
     </div>
   );
@@ -564,13 +664,15 @@ function LeadFormModal({
   setForm,
   onSubmit,
   submitLabel,
+  employees,
 }: {
+  employees: Option[];
   open: boolean;
   onClose: () => void;
   title: string;
   description?: string;
-  form: Omit<Lead, "id">;
-  setForm: React.Dispatch<React.SetStateAction<Omit<Lead, "id">>>;
+  form: Omit<LeadRow, "id">;
+  setForm: React.Dispatch<React.SetStateAction<Omit<LeadRow, "id">>>;
   onSubmit: () => void;
   submitLabel: string;
 }) {
@@ -591,7 +693,7 @@ function LeadFormModal({
           <Input value={form.name} onChange={(e) => set("name", e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Company</Label>
+          <Label>Company *</Label>
           <Input value={form.company} onChange={(e) => set("company", e.target.value)} />
         </div>
         <div className="space-y-1.5">
@@ -599,42 +701,70 @@ function LeadFormModal({
           <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label>Phone</Label>
+          <Label>Phone *</Label>
           <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} />
         </div>
         <div className="space-y-1.5">
           <Label>Source</Label>
           <Select value={form.source} onValueChange={(v) => set("source", v as Lead["source"])}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
-              {leadSources.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+              {leadSources.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1.5">
           <Label>Priority</Label>
-          <Select value={form.priority} onValueChange={(v) => set("priority", v as Lead["priority"])}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+          <Select
+            value={form.priority}
+            onValueChange={(v) => set("priority", v as Lead["priority"])}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
-              {leadPriorities.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+              {leadPriorities.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {p}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1.5">
           <Label>Status</Label>
           <Select value={form.status} onValueChange={(v) => set("status", v as LeadStatus)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
-              {leadStatuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+              {leadStatuses.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1.5">
           <Label>Assigned employee</Label>
-          <Select value={form.assignedTo} onValueChange={(v) => set("assignedTo", v)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+          <Select value={form.assignedToId} onValueChange={(v) => set("assignedToId", v)}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
-              {employees.map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}
+              <SelectItem value={NONE}>Unassigned</SelectItem>
+              {employees.map((e) => (
+                <SelectItem key={e.id} value={e.id}>
+                  {e.name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -642,13 +772,18 @@ function LeadFormModal({
           <Label>Estimated deal value</Label>
           <Input
             type="number"
+            min={0}
             value={form.value}
             onChange={(e) => set("value", Number(e.target.value) || 0)}
           />
         </div>
         <div className="mt-2 flex justify-end gap-2 sm:col-span-2">
-          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="submit" className="bg-gradient-primary text-primary-foreground">{submitLabel}</Button>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" className="bg-gradient-primary text-primary-foreground">
+            {submitLabel}
+          </Button>
         </div>
       </form>
     </Modal>

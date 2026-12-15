@@ -34,6 +34,13 @@ public class Meeting {
     @Column(nullable = false)
     private String status;
 
+    private String meetingType;
+
+    private Integer durationMinutes;
+
+    @Column(updatable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
+
     public Meeting() {
     }
 
@@ -91,6 +98,26 @@ public class Meeting {
 
     public void setAssignedEmployee(User assignedEmployee){
         this.assignedEmployee = assignedEmployee;
+    }
+
+    public String getMeetingType() {
+        return meetingType;
+    }
+
+    public void setMeetingType(String meetingType) {
+        this.meetingType = meetingType;
+    }
+
+    public Integer getDurationMinutes() {
+        return durationMinutes;
+    }
+
+    public void setDurationMinutes(Integer durationMinutes) {
+        this.durationMinutes = durationMinutes;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
     }
 
     public String getStatus() {

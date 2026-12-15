@@ -1,6 +1,7 @@
 package com.stellarcrm.backend.entity;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -29,11 +30,15 @@ public class Lead {
     @Column(nullable = false)
     private String status;
 
+    private String priority;
+
+    private BigDecimal expectedRevenue;
+
     @ManyToOne
     @JoinColumn(name = "assigned_employee_id")
     private User assignedEmployee;
 
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public Lead() {
@@ -93,6 +98,22 @@ public class Lead {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getPriority() {
+        return priority;
+    }
+
+    public void setPriority(String priority) {
+        this.priority = priority;
+    }
+
+    public BigDecimal getExpectedRevenue() {
+        return expectedRevenue;
+    }
+
+    public void setExpectedRevenue(BigDecimal expectedRevenue) {
+        this.expectedRevenue = expectedRevenue;
     }
 
     public User getAssignedEmployee() {

@@ -1,6 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { customersService } from "@/services/crm";
+import { apiError } from "@/services/api";
+import { useEmployeeOptions, type Option } from "@/hooks/use-crm-options";
+import { matchOption } from "@/lib/normalize";
 import {
   Plus,
   Search,
@@ -37,16 +40,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  seedCustomers,
-  customerStatuses,
-  employees,
-  type Customer,
-} from "@/data/customers";
+import { customerStatuses, type Customer } from "@/data/customers";
 
+const NONE = "none";
 
 export const Route = createFileRoute("/_app/customers/")({
   head: () => ({ meta: [{ title: "Customers — PulseCRM" }] }),
+  validateSearch: (s: Record<string, unknown>): { q?: string } => ({
+    q: typeof s.q === "string" && s.q ? s.q : undefined,
+  }),
   component: CustomersPage,
 });
 
@@ -66,44 +68,57 @@ const emptyForm = (): Omit<Customer, "id" | "createdAt"> => ({
   phone: "",
   city: "",
   status: "Prospect",
-  assignedTo: employees[0],
+  assignedTo: "",
+  assignedToId: NONE,
+  address: "",
   notes: "",
 });
 
 function CustomersPage() {
-  const [rows, setRows] = useState<any[]>([]);
-  const [query, setQuery] = useState("");
+  const search = Route.useSearch();
+  const { options: employees } = useEmployeeOptions();
+  const [rows, setRows] = useState<Customer[]>([]);
+  const [query, setQuery] = useState(search.q ?? "");
+  useEffect(() => {
+    if (search.q !== undefined) setQuery(search.q);
+  }, [search.q]);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [ownerFilter, setOwnerFilter] = useState<string>("all");
-  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "id", dir: "desc" });
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({
+    key: "id",
+    dir: "desc",
+  });
   const [page, setPage] = useState(1);
   const pageSize = 8;
   useEffect(() => {
-  loadCustomers();
-}, []);
+    loadCustomers();
+  }, []);
 
-const loadCustomers = async () => {
-  try {
-    const response = await customersService.list();
+  const loadCustomers = async () => {
+    try {
+      const response = await customersService.list();
 
-    const customers = response.data.map((c: any) => ({
-      id: c.id,
-      name: c.customerName,
-      company: c.company,
-      email: c.email,
-      phone: c.phone,
-      city: c.city,
-      status: c.status,
-      assignedTo: c.assignedEmployee?.fullName ?? "",
-      createdAt: c.createdAt,
-      notes: "",
-    }));
+      const customers: Customer[] = response.data.map((c: any) => ({
+        id: String(c.id),
+        name: c.customerName ?? "",
+        company: c.company ?? "",
+        email: c.email ?? "",
+        phone: c.phone ?? "",
+        city: c.city ?? "",
+        address: c.address ?? "",
+        status: matchOption(c.status, customerStatuses, "Prospect"),
+        assignedTo: c.assignedEmployee?.fullName ?? "Unassigned",
+        assignedToId: c.assignedEmployee ? String(c.assignedEmployee.id) : NONE,
+        createdAt: c.createdAt ?? "",
+        notes: c.notes ?? "",
+      }));
 
-    setRows(customers);
-  } catch (error) {
-    console.error("Failed to load customers", error);
-  }
-};
+      setRows(customers);
+    } catch (error) {
+      console.error("Failed to load customers", error);
+      toast.error(apiError(error, "Failed to load customers"));
+    }
+  };
 
   // Modals
   const [addOpen, setAddOpen] = useState(false);
@@ -123,6 +138,10 @@ const loadCustomers = async () => {
         .includes(q);
     });
     out = [...out].sort((a, b) => {
+      if (sort.key === "id") {
+        const d = Number(a.id) - Number(b.id);
+        return sort.dir === "asc" ? d : -d;
+      }
       const va = String(a[sort.key]).toLowerCase();
       const vb = String(b[sort.key]).toLowerCase();
       if (va < vb) return sort.dir === "asc" ? -1 : 1;
@@ -173,84 +192,80 @@ const loadCustomers = async () => {
       city: c.city,
       status: c.status,
       assignedTo: c.assignedTo,
+      assignedToId: c.assignedToId ?? NONE,
+      address: c.address ?? "",
       notes: c.notes ?? "",
     });
   };
 
+  const toPayload = () => ({
+    customerName: form.name.trim(),
+    company: form.company.trim(),
+    email: form.email.trim(),
+    phone: form.phone.trim(),
+    city: form.city.trim(),
+    address: form.address?.trim() || null,
+    status: form.status,
+    notes: form.notes?.trim() || null,
+    assignedEmployee:
+      form.assignedToId && form.assignedToId !== NONE ? { id: Number(form.assignedToId) } : null,
+  });
+
+  const validate = () => {
+    if (!form.name.trim()) return "Full name is required";
+    if (!form.company.trim()) return "Company is required";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return "Enter a valid email";
+    if (!form.phone.trim()) return "Phone is required";
+    if (!form.city.trim()) return "City is required";
+    return null;
+  };
+
   const saveNew = async () => {
-  try {
-    const customer = {
-      customerName: form.name,
-      company: form.company,
-      email: form.email,
-      phone: form.phone,
-      city: form.city,
-      address: "Not Provided",
-      status: form.status.toUpperCase(),
-      assignedEmployee: {
-        id: 4,
-      },
-    };
-
-    await customersService.create(customer);
-
-    await loadCustomers();
-
-    setAddOpen(false);
-    setForm(emptyForm());
-
-    toast.success("Customer added successfully");
-  } catch (error) {
-    console.error(error);
-    toast.error("Failed to add customer");
-  }
-};
+    const problem = validate();
+    if (problem) return toast.error(problem);
+    try {
+      await customersService.create(toPayload());
+      await loadCustomers();
+      setAddOpen(false);
+      setForm(emptyForm());
+      toast.success("Customer added successfully");
+    } catch (error) {
+      console.error(error);
+      toast.error(apiError(error, "Failed to add customer"));
+    }
+  };
 
   const saveEdit = async () => {
-  if (!editing) return;
-
-  try {
-    const customer = {
-      customerName: form.name,
-      company: form.company,
-      email: form.email,
-      phone: form.phone,
-      city: form.city,
-      address: "Not Provided",
-      status: form.status.toUpperCase(),
-      assignedEmployee: {
-        id: 4,
-      },
-    };
-
-    await customersService.update(editing.id, customer);
-
-    await loadCustomers();
-
-    setEditing(null);
-    toast.success("Customer updated successfully");
-  } catch (error) {
-    console.error(error);
-    toast.error("Failed to update customer");
-  }
-};
+    if (!editing) return;
+    const problem = validate();
+    if (problem) return toast.error(problem);
+    try {
+      await customersService.update(editing.id, toPayload());
+      await loadCustomers();
+      setEditing(null);
+      toast.success("Customer updated successfully");
+    } catch (error) {
+      console.error(error);
+      toast.error(apiError(error, "Failed to update customer"));
+    }
+  };
 
   const confirmDelete = async () => {
-  if (!deleting) return;
+    if (!deleting) return;
 
-  try {
-    await customersService.remove(deleting.id);
+    try {
+      await customersService.remove(deleting.id);
 
-    await loadCustomers();
+      await loadCustomers();
 
-    setDeleting(null);
+      setDeleting(null);
 
-    toast.success("Customer deleted successfully");
-  } catch (error) {
-    console.error(error);
-    toast.error("Failed to delete customer");
-  }
-};
+      toast.success("Customer deleted successfully");
+    } catch (error) {
+      console.error(error);
+      toast.error(apiError(error, "Failed to delete customer"));
+    }
+  };
 
   const SortableHead = ({ label, k }: { label: string; k: SortKey }) => (
     <TableHead>
@@ -274,7 +289,11 @@ const loadCustomers = async () => {
             <Button variant="outline" size="sm" onClick={exportCsv}>
               <Download className="mr-2 h-4 w-4" /> Export CSV
             </Button>
-            <Button size="sm" onClick={openAdd} className="bg-gradient-primary text-primary-foreground">
+            <Button
+              size="sm"
+              onClick={openAdd}
+              className="bg-gradient-primary text-primary-foreground"
+            >
               <Plus className="mr-2 h-4 w-4" /> Add Customer
             </Button>
           </>
@@ -331,8 +350,8 @@ const loadCustomers = async () => {
                 <SelectContent>
                   <SelectItem value="all">All owners</SelectItem>
                   {employees.map((e) => (
-                    <SelectItem key={e} value={e}>
-                      {e}
+                    <SelectItem key={e.id} value={e.name}>
+                      {e.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -359,19 +378,28 @@ const loadCustomers = async () => {
               <TableBody>
                 {pageRows.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={9} className="py-10 text-center text-sm text-muted-foreground">
+                    <TableCell
+                      colSpan={9}
+                      className="py-10 text-center text-sm text-muted-foreground"
+                    >
                       No customers match your filters.
                     </TableCell>
                   </TableRow>
                 )}
                 {pageRows.map((c) => (
                   <TableRow key={c.id} className="hover:bg-muted/40">
-                    <TableCell className="font-mono text-xs text-muted-foreground">{c.id}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {c.id}
+                    </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar className="h-9 w-9">
                           <AvatarFallback className="bg-gradient-primary text-xs font-semibold text-primary-foreground">
-                            {c.name.split(" ").map((s) => s[0]).slice(0, 2).join("")}
+                            {c.name
+                              .split(" ")
+                              .map((s) => s[0])
+                              .slice(0, 2)
+                              .join("")}
                           </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
@@ -382,7 +410,9 @@ const loadCustomers = async () => {
                           >
                             {c.name}
                           </Link>
-                          <p className="truncate text-xs text-muted-foreground lg:hidden">{c.email}</p>
+                          <p className="truncate text-xs text-muted-foreground lg:hidden">
+                            {c.email}
+                          </p>
                         </div>
                       </div>
                     </TableCell>
@@ -395,12 +425,16 @@ const loadCustomers = async () => {
                     </TableCell>
                     <TableCell className="text-sm">{c.city}</TableCell>
                     <TableCell>
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusTone[c.status]}`}>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusTone[c.status]}`}
+                      >
                         {c.status}
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary" className="font-medium">{c.assignedTo}</Badge>
+                      <Badge variant="secondary" className="font-medium">
+                        {c.assignedTo}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1">
@@ -409,7 +443,12 @@ const loadCustomers = async () => {
                             <Eye className="h-4 w-4" />
                           </Link>
                         </Button>
-                        <Button variant="ghost" size="icon" title="Edit" onClick={() => openEdit(c)}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Edit"
+                          onClick={() => openEdit(c)}
+                        >
                           <Pencil className="h-4 w-4" />
                         </Button>
                         <Button
@@ -451,7 +490,9 @@ const loadCustomers = async () => {
                     key={n}
                     variant={n === currentPage ? "default" : "outline"}
                     size="sm"
-                    className={n === currentPage ? "bg-gradient-primary text-primary-foreground" : ""}
+                    className={
+                      n === currentPage ? "bg-gradient-primary text-primary-foreground" : ""
+                    }
                     onClick={() => setPage(n)}
                   >
                     {n}
@@ -481,6 +522,7 @@ const loadCustomers = async () => {
         onClose={() => setAddOpen(false)}
         onSubmit={saveNew}
         submitLabel="Add Customer"
+        employees={employees}
       />
       <CustomerFormModal
         open={!!editing}
@@ -491,6 +533,7 @@ const loadCustomers = async () => {
         onClose={() => setEditing(null)}
         onSubmit={saveEdit}
         submitLabel="Save Changes"
+        employees={employees}
       />
 
       {/* Delete confirm */}
@@ -526,7 +569,9 @@ function CustomerFormModal({
   setForm,
   onSubmit,
   submitLabel,
+  employees,
 }: {
+  employees: Option[];
   open: boolean;
   onClose: () => void;
   title: string;
@@ -553,7 +598,7 @@ function CustomerFormModal({
           <Input value={form.name} onChange={(e) => set("name", e.target.value)} />
         </div>
         <div className="space-y-1.5 sm:col-span-1">
-          <Label>Company</Label>
+          <Label>Company *</Label>
           <Input value={form.company} onChange={(e) => set("company", e.target.value)} />
         </div>
         <div className="space-y-1.5 sm:col-span-1">
@@ -561,12 +606,16 @@ function CustomerFormModal({
           <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} />
         </div>
         <div className="space-y-1.5 sm:col-span-1">
-          <Label>Phone</Label>
+          <Label>Phone *</Label>
           <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} />
         </div>
         <div className="space-y-1.5 sm:col-span-1">
-          <Label>City</Label>
+          <Label>City *</Label>
           <Input value={form.city} onChange={(e) => set("city", e.target.value)} />
+        </div>
+        <div className="space-y-1.5 sm:col-span-1">
+          <Label>Address</Label>
+          <Input value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} />
         </div>
         <div className="space-y-1.5 sm:col-span-1">
           <Label>Status</Label>
@@ -585,14 +634,15 @@ function CustomerFormModal({
         </div>
         <div className="space-y-1.5 sm:col-span-2">
           <Label>Assigned employee</Label>
-          <Select value={form.assignedTo} onValueChange={(v) => set("assignedTo", v)}>
+          <Select value={form.assignedToId ?? NONE} onValueChange={(v) => set("assignedToId", v)}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value={NONE}>Unassigned</SelectItem>
               {employees.map((e) => (
-                <SelectItem key={e} value={e}>
-                  {e}
+                <SelectItem key={e.id} value={e.id}>
+                  {e.name}
                 </SelectItem>
               ))}
             </SelectContent>

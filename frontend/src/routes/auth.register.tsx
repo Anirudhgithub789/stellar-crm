@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
+import { apiError } from "@/services/api";
 
 export const Route = createFileRoute("/auth/register")({
   head: () => ({ meta: [{ title: "Create account — PulseCRM" }] }),
@@ -38,11 +39,16 @@ function RegisterPage() {
     if (!validate()) return;
     setLoading(true);
     try {
-      await register({ name: form.name, email: form.email, phone: form.phone, password: form.password });
+      await register({
+        name: form.name,
+        email: form.email,
+        phone: form.phone,
+        password: form.password,
+      });
       toast.success("Account created — welcome!");
       navigate({ to: "/dashboard" });
-    } catch {
-      toast.error("Could not create account");
+    } catch (err) {
+      toast.error(apiError(err, "Could not create account"));
     } finally {
       setLoading(false);
     }
@@ -77,7 +83,7 @@ function RegisterPage() {
   return (
     <div>
       <h1 className="font-display text-3xl font-bold tracking-tight">Create your account</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Start your 14-day free trial. No card required.</p>
+      <p className="mt-2 text-sm text-muted-foreground">Join your team&apos;s CRM workspace.</p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-5" noValidate>
         {field("name", "Full name", "text", User, "Jane Cooper", "name")}

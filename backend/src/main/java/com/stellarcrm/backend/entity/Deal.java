@@ -3,6 +3,7 @@ package com.stellarcrm.backend.entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "deals")
@@ -34,6 +35,11 @@ public class Deal {
 
     @Column(nullable = false)
     private String status;
+
+    private Integer probability;
+
+    @Column(updatable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
 
     public Deal() {
     }
@@ -92,6 +98,18 @@ public class Deal {
 
     public void setAssignedEmployee(User assignedEmployee) {
         this.assignedEmployee = assignedEmployee;
+    }
+
+    public Integer getProbability() {
+        return probability;
+    }
+
+    public void setProbability(Integer probability) {
+        this.probability = probability;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
     }
 
     public String getStatus() {
