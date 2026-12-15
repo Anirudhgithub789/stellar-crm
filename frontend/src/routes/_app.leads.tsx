@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SkeletonRows, SkeletonCards } from "@/components/app/Skeletons";
 import { EmptyState as Empty } from "@/components/app/Illustrations";
 import { useEffect, useMemo, useState } from "react";
 import { leadsService } from "@/services/crm";
@@ -100,6 +101,7 @@ const emptyLead = (): Omit<LeadRow, "id"> => ({
 function LeadsPage() {
   const { options: employees } = useEmployeeOptions();
   const [rows, setRows] = useState<LeadRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [view, setView] = useState<"table" | "kanban">("kanban");
   const [query, setQuery] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("all");
@@ -138,6 +140,8 @@ function LeadsPage() {
     } catch (error) {
       console.error("Failed to load leads", error);
       toast.error(apiError(error, "Failed to load leads"));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -356,7 +360,8 @@ function LeadsPage() {
                   <Badge variant="secondary">{items.length}</Badge>
                 </div>
                 <div className="flex flex-1 flex-col gap-2">
-                  {items.length === 0 && (
+                  {loading && <SkeletonCards count={2} />}
+                  {!loading && items.length === 0 && (
                     <p className="rounded-lg border border-dashed border-border/60 p-3 text-center text-xs text-muted-foreground">
                       Drop leads here
                     </p>
@@ -428,7 +433,7 @@ function LeadsPage() {
           })}
         </div>
       ) : (
-        <Card className="shadow-soft">
+        <Card>
           <CardContent className="p-4 sm:p-6">
             <div className="overflow-x-auto">
               <Table>
@@ -445,7 +450,8 @@ function LeadsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filtered.length === 0 && (
+                  {loading && <SkeletonRows />}
+                  {!loading && filtered.length === 0 && (
                     <TableRow className="hover:bg-transparent">
                       <TableCell colSpan={8}>
                         <Empty

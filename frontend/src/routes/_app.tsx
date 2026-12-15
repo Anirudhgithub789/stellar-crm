@@ -4,6 +4,9 @@ import { AppSidebar } from "@/components/app/AppSidebar";
 import { AppTopbar } from "@/components/app/AppTopbar";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
+import { AnimatePresence, motion } from "framer-motion";
+import { PageTransition } from "@/components/app/motion";
+import { EASE_OUT } from "@/components/app/motion-presets";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
@@ -35,7 +38,7 @@ function AppLayout() {
   }, [mobileOpen]);
 
   return (
-    <div className="flex min-h-dvh w-full bg-background">
+    <div className="flex min-h-dvh w-full">
       <a
         href="#main"
         className="sr-only z-[200] rounded-md bg-foreground px-4 py-2 text-background focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
@@ -49,24 +52,30 @@ function AppLayout() {
       </div>
 
       {/* Phone and tablet menu */}
-      <div
-        className={cn(
-          "fixed inset-0 z-40 bg-black/50 transition-opacity duration-200 lg:hidden",
-          mobileOpen ? "opacity-100" : "pointer-events-none opacity-0",
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            key="scrim"
+            className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[2px] lg:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setMobileOpen(false)}
+            aria-hidden
+          />
         )}
-        onClick={() => setMobileOpen(false)}
-        aria-hidden
-      />
-      <div
+      </AnimatePresence>
+      <motion.div
         id="mobile-menu"
         role={mobileOpen ? "dialog" : undefined}
         aria-modal={mobileOpen || undefined}
         aria-label={mobileOpen ? "Menu" : undefined}
         inert={!mobileOpen}
-        className={cn(
-          "fixed inset-y-0 left-0 z-50 w-[min(18rem,86vw)] transition-transform duration-200 ease-out lg:hidden",
-          mobileOpen ? "translate-x-0" : "-translate-x-full",
-        )}
+        initial={false}
+        animate={{ x: mobileOpen ? 0 : "-105%" }}
+        transition={{ duration: 0.28, ease: EASE_OUT }}
+        className="fixed inset-y-0 left-0 z-50 w-[min(18rem,86vw)] lg:hidden"
       >
         <AppSidebar
           variant="drawer"
@@ -74,13 +83,15 @@ function AppLayout() {
           onToggle={() => setMobileOpen(false)}
           onNavigate={() => setMobileOpen(false)}
         />
-      </div>
+      </motion.div>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <AppTopbar menuOpen={mobileOpen} onMenuClick={() => setMobileOpen(true)} />
         <main id="main" tabIndex={-1} className="flex-1 outline-none">
           <div className="mx-auto w-full max-w-[1320px] px-4 py-6 md:px-8 md:py-8">
-            <Outlet />
+            <PageTransition id={pathname}>
+              <Outlet />
+            </PageTransition>
           </div>
         </main>
       </div>

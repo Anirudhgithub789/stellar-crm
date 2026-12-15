@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Stagger, StaggerItem } from "@/components/app/motion";
 import { EmptyState as Empty } from "@/components/app/Illustrations";
 import {
   Users,
@@ -157,6 +158,7 @@ function DashboardPage() {
   const [meetings, setMeetings] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
   const [leads, setLeads] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
@@ -187,7 +189,8 @@ function DashboardPage() {
       .catch((error) => {
         console.error("Dashboard API Error:", error);
         toast.error(apiError(error, "Failed to load the dashboard"));
-      });
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const year = new Date().getFullYear();
@@ -342,9 +345,9 @@ function DashboardPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <Stagger className="space-y-6">
       {/* Greeting */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <StaggerItem className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
             {today}
@@ -367,51 +370,57 @@ function DashboardPage() {
             <Plus className="h-4 w-4" /> New Deal
           </Button>
         </div>
-      </div>
+      </StaggerItem>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6">
+      <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6">
         <StatCard
+          loading={loading}
           label="Total Customers"
           value={String(dashboard.totalCustomers)}
           icon={Users}
           tone="primary"
         />
         <StatCard
+          loading={loading}
           label="Total Leads"
           value={String(dashboard.totalLeads)}
           icon={UserPlus}
           tone="accent"
         />
         <StatCard
+          loading={loading}
           label="Deals Won"
           value={String(dashboard.dealsWon)}
           icon={Trophy}
           tone="success"
         />
         <StatCard
+          loading={loading}
           label="Deals Lost"
           value={String(dashboard.dealsLost)}
           icon={XCircle}
           tone="destructive"
         />
         <StatCard
+          loading={loading}
           label="Won Revenue"
           value={formatMoney(dashboard.totalRevenue)}
           icon={IndianRupee}
           tone="success"
         />
         <StatCard
+          loading={loading}
           label="Upcoming Meetings"
           value={String(dashboard.upcomingMeetings)}
           icon={CalendarClock}
           tone="warning"
         />
-      </div>
+      </Stagger>
 
       {/* Charts row */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2 shadow-soft">
+      <StaggerItem className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <div>
               <CardTitle className="font-display">Monthly Sales</CardTitle>
@@ -449,7 +458,7 @@ function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="shadow-soft">
+        <Card>
           <CardHeader>
             <CardTitle className="font-display">Lead Sources</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">Where new leads come from</p>
@@ -483,10 +492,10 @@ function DashboardPage() {
             )}
           </CardContent>
         </Card>
-      </div>
+      </StaggerItem>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="shadow-soft">
+      <StaggerItem className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card>
           <CardHeader>
             <CardTitle className="font-display">Lead Conversion</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">Leads at each stage</p>
@@ -516,7 +525,7 @@ function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="shadow-soft lg:col-span-2">
+        <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <div>
               <CardTitle className="font-display">Revenue Overview</CardTitle>
@@ -551,11 +560,11 @@ function DashboardPage() {
             </ResponsiveContainer>
           </CardContent>
         </Card>
-      </div>
+      </StaggerItem>
 
       {/* Activities, meetings, top employees */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="shadow-soft">
+      <StaggerItem className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card>
           <CardHeader>
             <CardTitle className="font-display">Recent Activities</CardTitle>
           </CardHeader>
@@ -586,7 +595,7 @@ function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="shadow-soft">
+        <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="font-display">Upcoming Meetings</CardTitle>
             <Button asChild variant="ghost" size="sm">
@@ -616,7 +625,7 @@ function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="shadow-soft">
+        <Card>
           <CardHeader>
             <CardTitle className="font-display">Top Performing Employees</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">By value of deals won</p>
@@ -629,7 +638,7 @@ function DashboardPage() {
               <div key={e.id} className="space-y-1.5">
                 <div className="flex items-center gap-3">
                   <Avatar className="h-9 w-9">
-                    <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
+                    <AvatarFallback className="bg-foreground text-xs font-semibold text-background">
                       {initials(e.name)}
                     </AvatarFallback>
                   </Avatar>
@@ -648,86 +657,88 @@ function DashboardPage() {
             ))}
           </CardContent>
         </Card>
-      </div>
+      </StaggerItem>
 
       {/* Recent customers */}
-      <Card className="shadow-soft">
-        <CardHeader className="flex-row items-center justify-between space-y-0">
-          <div>
-            <CardTitle className="font-display">Recent Customers</CardTitle>
-            <p className="mt-1 text-sm text-muted-foreground">Newest accounts</p>
-          </div>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/customers">
-              <Plus className="mr-2 h-4 w-4" /> Add customer
-            </Link>
-          </Button>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Customer</TableHead>
-                <TableHead className="hidden md:table-cell">Contact</TableHead>
-                <TableHead>Deal value</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-10" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recentCustomers.length === 0 && (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={5}>
-                    <Empty compact kind="customers" title="No customers yet" />
-                  </TableCell>
+      <StaggerItem>
+        <Card>
+          <CardHeader className="flex-row items-center justify-between space-y-0">
+            <div>
+              <CardTitle className="font-display">Recent Customers</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">Newest accounts</p>
+            </div>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/customers">
+                <Plus className="mr-2 h-4 w-4" /> Add customer
+              </Link>
+            </Button>
+          </CardHeader>
+          <CardContent className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Customer</TableHead>
+                  <TableHead className="hidden md:table-cell">Contact</TableHead>
+                  <TableHead>Deal value</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-10" />
                 </TableRow>
-              )}
-              {recentCustomers.map((c) => (
-                <TableRow key={c.id} className="transition-colors hover:bg-muted/40">
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Avatar className="h-9 w-9">
-                        <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
-                          {initials(c.name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">{c.name}</p>
-                        <p className="truncate text-xs text-muted-foreground">{c.company}</p>
+              </TableHeader>
+              <TableBody>
+                {recentCustomers.length === 0 && (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={5}>
+                      <Empty compact kind="customers" title="No customers yet" />
+                    </TableCell>
+                  </TableRow>
+                )}
+                {recentCustomers.map((c) => (
+                  <TableRow key={c.id} className="transition-colors hover:bg-muted/40">
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-9 w-9">
+                          <AvatarFallback className="bg-foreground text-xs font-semibold text-background">
+                            {initials(c.name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">{c.name}</p>
+                          <p className="truncate text-xs text-muted-foreground">{c.company}</p>
+                        </div>
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
-                    {c.contact}
-                  </TableCell>
-                  <TableCell className="font-semibold">{formatMoney(c.value)}</TableCell>
-                  <TableCell>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusVariant[c.status]}`}
-                    >
-                      {c.status}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      asChild
-                      variant="ghost"
-                      size="icon"
-                      title="View customer"
-                      aria-label="View customer"
-                    >
-                      <Link to="/customers/$id" params={{ id: c.id }}>
-                        <Eye className="h-4 w-4" />
-                      </Link>
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-    </div>
+                    </TableCell>
+                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
+                      {c.contact}
+                    </TableCell>
+                    <TableCell className="font-semibold">{formatMoney(c.value)}</TableCell>
+                    <TableCell>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusVariant[c.status]}`}
+                      >
+                        {c.status}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        asChild
+                        variant="ghost"
+                        size="icon"
+                        title="View customer"
+                        aria-label="View customer"
+                      >
+                        <Link to="/customers/$id" params={{ id: c.id }}>
+                          <Eye className="h-4 w-4" />
+                        </Link>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </StaggerItem>
+    </Stagger>
   );
 }
 

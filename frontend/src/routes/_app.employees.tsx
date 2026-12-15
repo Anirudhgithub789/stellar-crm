@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SkeletonRows, SkeletonCards } from "@/components/app/Skeletons";
 import { EmptyState as Empty } from "@/components/app/Illustrations";
 import { useEffect, useMemo, useState } from "react";
 import { employeesService, dealsService, leadsService } from "@/services/crm";
@@ -76,6 +77,7 @@ function EmployeesPage() {
   const canManage = user?.roleName === "ADMIN" || user?.roleName === "MANAGER";
   const isAdmin = user?.roleName === "ADMIN";
   const [rows, setRows] = useState<Employee[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [deptFilter, setDeptFilter] = useState("all");
 
@@ -134,6 +136,8 @@ function EmployeesPage() {
     } catch (error) {
       console.error(error);
       toast.error(apiError(error, "Failed to load employees"));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -281,7 +285,7 @@ function EmployeesPage() {
         {filtered.map((e) => (
           <Card
             key={e.id}
-            className="group overflow-hidden shadow-soft transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-glow"
+            className="group overflow-hidden transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-glow"
           >
             <div className="h-16 bg-primary" />
             <CardContent className="-mt-10 p-6 text-center">
@@ -371,7 +375,13 @@ function EmployeesPage() {
             </CardContent>
           </Card>
         ))}
-        {filtered.length === 0 && (
+        {loading && (
+          <SkeletonCards
+            count={3}
+            className="col-span-full grid gap-4 space-y-0 sm:grid-cols-2 xl:grid-cols-3"
+          />
+        )}
+        {!loading && filtered.length === 0 && (
           <Card className="col-span-full">
             <CardContent className="p-0">
               <Empty

@@ -28,7 +28,7 @@ export function AppTopbar({
   const [search, setSearch] = useState("");
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border bg-background/95 px-3 supports-[backdrop-filter]:bg-background/80 supports-[backdrop-filter]:backdrop-blur md:px-8">
+    <header className="glass-bar sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-sidebar-border px-3 md:px-8">
       <Button
         variant="ghost"
         size="icon"
@@ -68,7 +68,7 @@ export function AppTopbar({
           placeholder="Search customers…"
           autoComplete="off"
           spellCheck={false}
-          className="h-10 w-full rounded-md border border-border bg-card pl-9 pr-14 text-sm placeholder:text-muted-foreground hover:border-input focus-visible:border-ring"
+          className="h-10 w-full rounded-md border border-border bg-card/70 pl-9 pr-14 text-sm placeholder:text-muted-foreground hover:border-input focus-visible:border-ring"
         />
         <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border bg-muted px-1.5 font-mono text-[10.5px] text-muted-foreground lg:block">
           Enter

@@ -1,4 +1,5 @@
 import "@fontsource/inter/400.css";
+import { MotionConfig } from "framer-motion";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import "@fontsource/plus-jakarta-sans/600.css";
@@ -141,7 +142,10 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <Outlet />
+          <MotionConfig reducedMotion="user">
+            <div className="ambient" aria-hidden />
+            <Outlet />
+          </MotionConfig>
           <Toaster richColors position="top-right" />
         </AuthProvider>
       </ThemeProvider>

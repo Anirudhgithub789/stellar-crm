@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SkeletonRows, SkeletonCards } from "@/components/app/Skeletons";
 import { EmptyState as Empty } from "@/components/app/Illustrations";
 import { useAuth } from "@/context/AuthContext";
 import { useEffect, useMemo, useState } from "react";
@@ -78,6 +79,7 @@ function DealsPage() {
   const { user } = useAuth();
   const customers = useCustomerOptions();
   const [rows, setRows] = useState<DealRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [stageFilter, setStageFilter] = useState<string>("all");
   const [ownerFilter, setOwnerFilter] = useState<string>("all");
@@ -117,6 +119,8 @@ function DealsPage() {
     } catch (error) {
       console.error("Failed to load deals", error);
       toast.error(apiError(error, "Failed to load deals"));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -291,7 +295,7 @@ function DealsPage() {
         </Select>
       </div>
 
-      <Card className="shadow-soft">
+      <Card>
         <CardContent className="p-4 sm:p-6">
           <div className="overflow-x-auto">
             <Table>
@@ -339,6 +343,7 @@ function DealsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {loading && <SkeletonRows />}
                 {filtered.map((d) => (
                   <TableRow key={d.id} className="hover:bg-muted/40">
                     <TableCell>
@@ -403,7 +408,7 @@ function DealsPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {filtered.length === 0 && (
+                {!loading && filtered.length === 0 && (
                   <TableRow className="hover:bg-transparent">
                     <TableCell colSpan={7}>
                       <Empty

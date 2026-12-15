@@ -278,7 +278,7 @@ function CustomerDetail() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Left column: contact + notes */}
         <div className="space-y-4">
-          <Card className="shadow-soft">
+          <Card>
             <CardHeader>
               <CardTitle className="font-display text-base">Contact Information</CardTitle>
             </CardHeader>
@@ -299,7 +299,7 @@ function CustomerDetail() {
             </CardContent>
           </Card>
 
-          <Card className="shadow-soft">
+          <Card>
             <CardHeader>
               <CardTitle className="font-display text-base">Notes</CardTitle>
             </CardHeader>
@@ -322,7 +322,7 @@ function CustomerDetail() {
             </TabsList>
 
             <TabsContent value="activity" className="mt-4">
-              <Card className="shadow-soft">
+              <Card>
                 <CardHeader>
                   <CardTitle className="font-display text-base">Activity Timeline</CardTitle>
                 </CardHeader>
@@ -363,7 +363,7 @@ function CustomerDetail() {
             </TabsContent>
 
             <TabsContent value="deals" className="mt-4">
-              <Card className="shadow-soft">
+              <Card>
                 <CardHeader>
                   <CardTitle className="font-display text-base">Deals</CardTitle>
                 </CardHeader>
@@ -398,7 +398,7 @@ function CustomerDetail() {
             </TabsContent>
 
             <TabsContent value="meetings" className="mt-4">
-              <Card className="shadow-soft">
+              <Card>
                 <CardHeader>
                   <CardTitle className="font-display text-base">Meeting History</CardTitle>
                 </CardHeader>

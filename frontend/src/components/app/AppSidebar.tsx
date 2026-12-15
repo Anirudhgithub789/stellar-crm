@@ -15,6 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
+import { EASE_OUT } from "./motion-presets";
 import { useAuth } from "@/context/AuthContext";
 import { initials } from "@/lib/normalize";
 import { BrandMark, BrandName } from "./BrandMark";
@@ -67,8 +69,8 @@ export function AppSidebar({
       "group relative flex min-h-10 items-center gap-3 rounded-md px-3 text-[14px] transition-colors",
       drawer && "min-h-11",
       active
-        ? "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-2 before:left-0 before:w-[2px] before:rounded-full before:bg-sidebar-primary"
-        : "text-sidebar-foreground/75 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
+        ? "text-sidebar-accent-foreground"
+        : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
       collapsed && "justify-center px-0",
     );
 
@@ -76,8 +78,11 @@ export function AppSidebar({
     <aside
       aria-label="Main navigation"
       className={cn(
-        "sticky top-0 z-30 flex h-dvh shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-200",
-        drawer ? "w-full" : collapsed ? "w-[72px]" : "w-60",
+        "sticky top-0 z-30 flex h-dvh shrink-0 flex-col border-r border-sidebar-border text-sidebar-foreground transition-[width] duration-200",
+        // The phone drawer covers the page, so it is solid; the rail sits beside it and stays frosted.
+        drawer
+          ? "w-full bg-[var(--glass-solid)] shadow-[var(--glass-shadow-lift)]"
+          : cn("glass-bar", collapsed ? "w-[72px]" : "w-60"),
       )}
     >
       <div className={cn("flex h-16 items-center gap-2 px-4", collapsed && "justify-center px-0")}>
@@ -88,14 +93,14 @@ export function AppSidebar({
           aria-label="PulseCRM dashboard"
         >
           <BrandMark />
-          {!collapsed && <BrandName className="truncate text-white" />}
+          {!collapsed && <BrandName className="truncate text-sidebar-accent-foreground" />}
         </Link>
         {drawer ? (
           <button
             type="button"
             onClick={onToggle}
             aria-label="Close menu"
-            className="ml-auto grid h-11 w-11 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-accent hover:text-white"
+            className="ml-auto grid h-11 w-11 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
             <X className="h-5 w-5" />
           </button>
@@ -106,7 +111,7 @@ export function AppSidebar({
               onClick={onToggle}
               aria-label="Collapse sidebar"
               aria-expanded={!collapsed}
-              className="ml-auto grid h-9 w-9 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-accent hover:text-white"
+              className="ml-auto grid h-9 w-9 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             >
               <PanelLeftClose className="h-4 w-4" />
             </button>
@@ -120,7 +125,7 @@ export function AppSidebar({
           onClick={onToggle}
           aria-label="Expand sidebar"
           aria-expanded={false}
-          className="mx-auto mb-2 grid h-9 w-9 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-accent hover:text-white"
+          className="mx-auto mb-2 grid h-9 w-9 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
         >
           <PanelLeftOpen className="h-4 w-4" />
         </button>
@@ -150,14 +155,17 @@ export function AppSidebar({
                       title={collapsed ? item.label : undefined}
                       className={itemClass(active)}
                     >
+                      {active && <ActivePill id={`${variant}-nav`} />}
                       <Icon
                         className={cn(
-                          "h-[18px] w-[18px] shrink-0",
-                          active ? "text-white" : "text-sidebar-muted group-hover:text-white",
+                          "relative h-[18px] w-[18px] shrink-0",
+                          active
+                            ? "text-sidebar-accent-foreground"
+                            : "text-sidebar-muted group-hover:text-sidebar-accent-foreground",
                         )}
                         strokeWidth={1.75}
                       />
-                      {!collapsed && <span className="truncate">{item.label}</span>}
+                      {!collapsed && <span className="relative truncate">{item.label}</span>}
                     </Link>
                   </li>
                 );
@@ -176,11 +184,12 @@ export function AppSidebar({
           title={collapsed ? "Settings" : undefined}
           className={itemClass(pathname.startsWith("/settings"))}
         >
+          {pathname.startsWith("/settings") && <ActivePill id={`${variant}-nav`} />}
           <SettingsIcon
-            className="h-[18px] w-[18px] shrink-0 text-sidebar-muted group-hover:text-white"
+            className="relative h-[18px] w-[18px] shrink-0 text-sidebar-muted group-hover:text-sidebar-accent-foreground"
             strokeWidth={1.75}
           />
-          {!collapsed && <span>Settings</span>}
+          {!collapsed && <span className="relative">Settings</span>}
         </Link>
 
         <div
@@ -191,13 +200,15 @@ export function AppSidebar({
         >
           <span
             aria-hidden
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sidebar-accent text-[11px] font-medium text-white"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-foreground text-[11px] font-medium text-background"
           >
             {initials(user?.name ?? "U")}
           </span>
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] text-white">{user?.name ?? "Guest"}</p>
+              <p className="truncate text-[13px] text-sidebar-accent-foreground">
+                {user?.name ?? "Guest"}
+              </p>
               <p className="truncate text-[12px] text-sidebar-muted">{user?.role}</p>
             </div>
           )}
@@ -210,7 +221,7 @@ export function AppSidebar({
             aria-label="Log out"
             title="Log out"
             className={cn(
-              "grid shrink-0 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-accent hover:text-white",
+              "grid shrink-0 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               drawer ? "h-11 w-11" : "h-9 w-9",
             )}
           >
@@ -219,5 +230,17 @@ export function AppSidebar({
         </div>
       </div>
     </aside>
+  );
+}
+
+/** The active item's background and accent bar; it glides to the next item on navigation. */
+function ActivePill({ id }: { id: string }) {
+  return (
+    <motion.span
+      layoutId={id}
+      aria-hidden
+      transition={{ duration: 0.3, ease: EASE_OUT }}
+      className="absolute inset-0 rounded-md bg-sidebar-accent shadow-[inset_0_1px_0_var(--glass-highlight)] before:absolute before:inset-y-2 before:left-0 before:w-[2px] before:rounded-full before:bg-sidebar-primary"
+    />
   );
 }

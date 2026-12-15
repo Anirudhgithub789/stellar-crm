@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { SkeletonRows, SkeletonCards } from "@/components/app/Skeletons";
 import { EmptyState as Empty } from "@/components/app/Illustrations";
 import { useEffect, useMemo, useState } from "react";
 import { customersService } from "@/services/crm";
@@ -81,6 +82,7 @@ function CustomersPage() {
   const search = Route.useSearch();
   const { options: employees } = useEmployeeOptions();
   const [rows, setRows] = useState<Customer[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState(search.q ?? "");
   useEffect(() => {
     if (search.q !== undefined) setQuery(search.q);
@@ -129,6 +131,8 @@ function CustomersPage() {
     } catch (error) {
       console.error("Failed to load customers", error);
       toast.error(apiError(error, "Failed to load customers"));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -320,7 +324,7 @@ function CustomersPage() {
         }
       />
 
-      <Card className="shadow-soft">
+      <Card>
         <CardContent className="p-4 sm:p-6">
           {/* Toolbar */}
           <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -397,7 +401,8 @@ function CustomersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pageRows.length === 0 && (
+                {loading && <SkeletonRows />}
+                {!loading && pageRows.length === 0 && (
                   <TableRow className="hover:bg-transparent">
                     <TableCell colSpan={9}>
                       <Empty
@@ -416,7 +421,7 @@ function CustomersPage() {
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar className="h-9 w-9">
-                          <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
+                          <AvatarFallback className="bg-foreground text-xs font-semibold text-background">
                             {c.name
                               .split(" ")
                               .map((s) => s[0])

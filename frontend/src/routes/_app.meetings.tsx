@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SkeletonRows, SkeletonCards } from "@/components/app/Skeletons";
 import { EmptyState as Empty } from "@/components/app/Illustrations";
 import { useAuth } from "@/context/AuthContext";
 import { useEffect, useMemo, useState } from "react";
@@ -88,6 +89,7 @@ function startOfMonth(d: Date) {
 
 function MeetingsPage() {
   const [rows, setRows] = useState<MeetingRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [cursor, setCursor] = useState(() => startOfMonth(new Date()));
   const customers = useCustomerOptions();
   const { options: employees } = useEmployeeOptions();
@@ -133,6 +135,8 @@ function MeetingsPage() {
     } catch (error) {
       console.error(error);
       toast.error(apiError(error, "Failed to load meetings"));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -264,7 +268,7 @@ function MeetingsPage() {
       />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2 shadow-soft">
+        <Card className="xl:col-span-2">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="font-display flex items-center gap-2">
               <CalIcon className="h-5 w-5 text-primary" /> {monthLabel}
@@ -353,12 +357,13 @@ function MeetingsPage() {
           </CardContent>
         </Card>
 
-        <Card className="shadow-soft">
+        <Card>
           <CardHeader>
             <CardTitle className="font-display">Upcoming Meetings</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {upcoming.length === 0 && (
+            {loading && <SkeletonCards count={2} />}
+            {!loading && upcoming.length === 0 && (
               <Empty compact kind="meetings" title="No upcoming meetings" />
             )}
             {upcoming.map((m) => (
@@ -405,7 +410,7 @@ function MeetingsPage() {
           {rows.map((m) => (
             <Card
               key={m.id}
-              className="group shadow-soft transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-glow"
+              className="group transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-glow"
             >
               <CardHeader className="flex-row items-start justify-between space-y-0">
                 <div className="min-w-0">

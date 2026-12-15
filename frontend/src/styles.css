@@ -69,11 +69,11 @@
   --radius: 0.625rem;
 
   /* ground, surfaces, ink */
-  --background: #f7f7f5;
+  --background: #f1f1ee;
   --foreground: #0a0a0a;
   --card: #ffffff;
   --card-foreground: #0a0a0a;
-  --popover: #ffffff;
+  --popover: rgb(255 255 255 / 0.86);
   --popover-foreground: #0a0a0a;
   --secondary: #ebebe8;
   --secondary-foreground: #0a0a0a;
@@ -93,9 +93,9 @@
   /* states */
   --destructive: #c4321f;
   --destructive-foreground: #ffffff;
-  --success: #17794b;
+  --success: #126a40;
   --success-foreground: #ffffff;
-  --warning: #a35a00;
+  --warning: #874a00;
   --warning-foreground: #ffffff;
 
   /* charts: no violet */
@@ -105,16 +105,30 @@
   --chart-4: #c98a1a;
   --chart-5: #2d6cdf;
 
-  /* sidebar stays ink in both themes */
-  --sidebar: #0b0b0b;
-  --sidebar-foreground: #ededea;
-  --sidebar-muted: #8f8f8a;
+  /* sidebar: frosted glass, ink text */
+  --sidebar: rgb(255 255 255 / 0.55);
+  --sidebar-foreground: #1a1a19;
+  --sidebar-muted: #63635f;
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1c1c1b;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1f1f1e;
+  --sidebar-accent: rgb(10 10 10 / 0.06);
+  --sidebar-accent-foreground: #0a0a0a;
+  --sidebar-border: rgb(10 10 10 / 0.07);
   --sidebar-ring: var(--primary);
+
+  /* glass */
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-strong: rgb(255 255 255 / 0.8);
+  --glass-solid: #ffffff;
+  --glass-border: rgb(10 10 10 / 0.07);
+  --glass-highlight: rgb(255 255 255 / 0.9);
+  --glass-shadow: 0 1px 2px rgb(10 10 10 / 0.04), 0 12px 32px -16px rgb(10 10 10 / 0.14);
+  --glass-shadow-lift: 0 2px 4px rgb(10 10 10 / 0.04), 0 20px 40px -18px rgb(10 10 10 / 0.22);
+
+  /* ambient glows behind the glass (static: no looping motion) */
+  --glow-1: rgb(208 16 111 / 0.16);
+  --glow-2: rgb(13 116 128 / 0.13);
+  --glow-3: rgb(201 138 26 / 0.1);
 
   /* kept as names for older markup: all flat now */
   --gradient-primary: linear-gradient(var(--primary), var(--primary));
@@ -123,11 +137,11 @@
 }
 
 .dark {
-  --background: #0a0a0a;
+  --background: #08080a;
   --foreground: #f4f4f1;
   --card: #131312;
   --card-foreground: #f4f4f1;
-  --popover: #161615;
+  --popover: rgb(26 26 28 / 0.86);
   --popover-foreground: #f4f4f1;
   --secondary: #1f1f1e;
   --secondary-foreground: #f4f4f1;
@@ -155,9 +169,25 @@
   --chart-4: #e8b04a;
   --chart-5: #6b9cf2;
 
-  --sidebar: #050505;
-  --sidebar-border: #1a1a19;
+  --sidebar: rgb(14 14 16 / 0.6);
+  --sidebar-foreground: #e8e8e4;
+  --sidebar-muted: #9a9a95;
+  --sidebar-accent: rgb(255 255 255 / 0.07);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.08);
   --sidebar-primary-foreground: #0a0a0a;
+
+  --glass: rgb(22 22 25 / 0.55);
+  --glass-strong: rgb(20 20 23 / 0.78);
+  --glass-solid: #141416;
+  --glass-border: rgb(255 255 255 / 0.09);
+  --glass-highlight: rgb(255 255 255 / 0.06);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -20px rgb(0 0 0 / 0.6);
+  --glass-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 24px 48px -20px rgb(0 0 0 / 0.75);
+
+  --glow-1: rgb(236 79 148 / 0.2);
+  --glow-2: rgb(47 179 194 / 0.13);
+  --glow-3: rgb(107 156 242 / 0.1);
 }
 
 @utility bg-gradient-primary {
@@ -175,9 +205,34 @@
 @utility shadow-glow {
   box-shadow: var(--shadow-glow);
 }
+/* Frosted glass surfaces. Three strengths: bar (sidebar, top bar), card, overlay (menus, dialogs). */
 @utility glass {
-  background-color: var(--card);
-  border: 1px solid var(--border);
+  background-color: var(--glass);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+@utility glass-strong {
+  background-color: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow-lift);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+@utility glass-bar {
+  background-color: var(--sidebar);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+@utility shadow-lift {
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow-lift);
 }
 
 @layer base {
@@ -205,6 +260,7 @@
 
   body {
     background-color: var(--color-background);
+    isolation: isolate;
     color: var(--color-foreground);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -338,5 +394,73 @@ html.dark[data-accent="amber"] {
   .group:hover .hover-reveal,
   .group:focus-within .hover-reveal {
     opacity: 1;
+  }
+}
+
+/* Without backdrop-filter, glass falls back to an opaque surface so text keeps its contrast. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-strong {
+    background-color: var(--glass-solid);
+  }
+  .glass-bar {
+    background-color: var(--background);
+  }
+}
+
+/* Ambient background: soft colour fields and a faint dot grid, fixed behind the app. */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(42rem 30rem at 8% -6%, var(--glow-1), transparent 70%),
+    radial-gradient(38rem 28rem at 100% 8%, var(--glow-2), transparent 70%),
+    radial-gradient(48rem 30rem at 55% 108%, var(--glow-3), transparent 70%), var(--background);
+}
+.ambient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(currentColor 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: rgb(10 10 10 / 0.05);
+  mask-image: linear-gradient(to bottom, black, transparent 70%);
+}
+.dark .ambient::after {
+  color: rgb(255 255 255 / 0.045);
+}
+
+/* Loading skeletons: a soft sheen that sweeps across; it stands still under reduced motion. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background-color: rgb(10 10 10 / 0.06);
+}
+.dark .skeleton {
+  background-color: rgb(255 255 255 / 0.06);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: skeleton-sheen 1.4s ease-in-out infinite;
+}
+.dark .skeleton::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.07), transparent);
+}
+@keyframes skeleton-sheen {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+    display: none;
   }
 }

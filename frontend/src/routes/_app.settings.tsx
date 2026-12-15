@@ -208,7 +208,7 @@ function SettingsPage() {
 
         {/* PROFILE */}
         <TabsContent value="profile">
-          <Card className="shadow-soft">
+          <Card>
             <CardHeader>
               <CardTitle className="font-display">Profile</CardTitle>
               <CardDescription>
@@ -284,7 +284,7 @@ function SettingsPage() {
 
         {/* PASSWORD */}
         <TabsContent value="password">
-          <Card className="shadow-soft">
+          <Card>
             <CardHeader>
               <CardTitle className="font-display">Change Password</CardTitle>
               <CardDescription>
@@ -407,7 +407,7 @@ function SettingsPage() {
 
         {/* NOTIFICATIONS */}
         <TabsContent value="notifications">
-          <Card className="shadow-soft">
+          <Card>
             <CardHeader>
               <CardTitle className="font-display">Notification Settings</CardTitle>
               <CardDescription>Choose how PulseCRM keeps you in the loop.</CardDescription>
@@ -472,7 +472,7 @@ function SettingsPage() {
 
         {/* APPEARANCE */}
         <TabsContent value="appearance">
-          <Card className="shadow-soft">
+          <Card>
             <CardHeader>
               <CardTitle className="font-display">Appearance</CardTitle>
               <CardDescription>Personalize the look and feel of your workspace.</CardDescription>
@@ -550,7 +550,7 @@ function SettingsPage() {
 
         {/* LANGUAGE */}
         <TabsContent value="language">
-          <Card className="shadow-soft">
+          <Card>
             <CardHeader>
               <CardTitle className="font-display">Language & Region</CardTitle>
               <CardDescription>Choose how dates are shown across PulseCRM.</CardDescription>

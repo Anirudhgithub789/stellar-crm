@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SkeletonRows, SkeletonCards } from "@/components/app/Skeletons";
 import { useAuth } from "@/context/AuthContext";
 import { useEffect, useMemo, useState } from "react";
 import { tasksService } from "@/services/crm";
@@ -87,6 +88,7 @@ const empty = (): Omit<TaskRow, "id"> => ({
 
 function TasksPage() {
   const [rows, setRows] = useState<TaskRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const { options: employees } = useEmployeeOptions();
   const { user } = useAuth();
 
@@ -118,6 +120,8 @@ function TasksPage() {
     } catch (error) {
       console.error(error);
       toast.error(apiError(error, "Failed to load tasks"));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -245,7 +249,7 @@ function TasksPage() {
         }
       />
 
-      <Card className="mb-5 shadow-soft">
+      <Card className="mb-5">
         <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
           <div>
             <p className="text-xs font-medium text-muted-foreground">Completion</p>
@@ -300,7 +304,8 @@ function TasksPage() {
               </div>
 
               <div className="flex flex-1 flex-col gap-2">
-                {items.length === 0 && (
+                {loading && <SkeletonCards count={2} />}
+                {!loading && items.length === 0 && (
                   <p className="rounded-lg border border-dashed border-border/60 p-4 text-center text-xs text-muted-foreground">
                     Drop tasks here
                   </p>

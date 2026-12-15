@@ -481,7 +481,7 @@ function ReportsPage() {
             value="revenue"
             className="mt-4 space-y-4 data-[state=inactive]:hidden print:block!"
           >
-            <Card className="shadow-soft">
+            <Card>
               <CardHeader className="flex-row items-center justify-between space-y-0">
                 <div>
                   <CardTitle className="font-display flex items-center gap-2">
@@ -540,7 +540,7 @@ function ReportsPage() {
             value="sales"
             className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 data-[state=inactive]:hidden print:block!"
           >
-            <Card className="shadow-soft">
+            <Card>
               <CardHeader>
                 <CardTitle className="font-display">Deals by Stage</CardTitle>
               </CardHeader>
@@ -572,7 +572,7 @@ function ReportsPage() {
               </CardContent>
             </Card>
 
-            <Card className="shadow-soft">
+            <Card>
               <CardHeader>
                 <CardTitle className="font-display">Won vs Lost</CardTitle>
               </CardHeader>
@@ -608,7 +608,7 @@ function ReportsPage() {
             value="leads"
             className="mt-4 data-[state=inactive]:hidden print:block!"
           >
-            <Card className="shadow-soft">
+            <Card>
               <CardHeader>
                 <CardTitle className="font-display">Lead → Customer Conversion</CardTitle>
               </CardHeader>
@@ -653,7 +653,7 @@ function ReportsPage() {
             value="customers"
             className="mt-4 data-[state=inactive]:hidden print:block!"
           >
-            <Card className="shadow-soft">
+            <Card>
               <CardHeader>
                 <CardTitle className="font-display">Customer Growth & Churn</CardTitle>
               </CardHeader>
@@ -702,7 +702,7 @@ function ReportsPage() {
             value="performance"
             className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3 data-[state=inactive]:hidden print:block!"
           >
-            <Card className="shadow-soft lg:col-span-2">
+            <Card className="lg:col-span-2">
               <CardHeader>
                 <CardTitle className="font-display">Revenue per Rep</CardTitle>
               </CardHeader>
@@ -741,7 +741,7 @@ function ReportsPage() {
               </CardContent>
             </Card>
 
-            <Card className="shadow-soft">
+            <Card>
               <CardHeader>
                 <CardTitle className="font-display">Performance Score</CardTitle>
               </CardHeader>
