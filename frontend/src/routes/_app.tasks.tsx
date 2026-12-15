@@ -64,9 +64,9 @@ export const Route = createFileRoute("/_app/tasks")({
 });
 
 const columnAccent: Record<TaskStatus, string> = {
-  Todo: "from-primary/20 to-primary/5",
-  "In Progress": "from-warning/20 to-warning/5",
-  Completed: "from-success/20 to-success/5",
+  Todo: "from-muted/70 to-muted/70",
+  "In Progress": "from-muted/70 to-muted/70",
+  Completed: "from-muted/70 to-muted/70",
 };
 const columnIcon: Record<TaskStatus, React.ReactNode> = {
   Todo: <Circle className="h-4 w-4 text-primary" />,
@@ -238,7 +238,7 @@ function TasksPage() {
           <Button
             size="sm"
             onClick={() => openAdd()}
-            className="bg-gradient-primary text-primary-foreground"
+            className="bg-primary text-primary-foreground"
           >
             <Plus className="mr-2 h-4 w-4" /> New Task
           </Button>
@@ -249,7 +249,7 @@ function TasksPage() {
         <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
           <div>
             <p className="text-xs font-medium text-muted-foreground">Completion</p>
-            <p className="font-display text-2xl font-bold">
+            <p className="font-display text-2xl font-medium">
               {done}
               <span className="text-muted-foreground"> / {total}</span>{" "}
               <span className="ml-2 text-sm font-semibold text-success">{pct}%</span>
@@ -312,7 +312,7 @@ function TasksPage() {
                     onDragStart={() => setDragging(t.id)}
                     onDragEnd={() => setDragging(null)}
                     className={cn(
-                      "group relative cursor-grab overflow-hidden rounded-xl border border-border/60 bg-card p-3 pl-4 shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-glow active:cursor-grabbing",
+                      "group relative cursor-grab overflow-hidden rounded-xl border border-border/60 bg-card p-3 pl-4 shadow-soft transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-glow active:cursor-grabbing",
                       dragging === t.id && "opacity-40",
                     )}
                   >
@@ -350,25 +350,25 @@ function TasksPage() {
                         <CalIcon className="h-3 w-3" /> {formatDate(t.dueDate)}
                       </span>
                     </div>
-                    <div className="mt-2 flex justify-end gap-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
+                    <div className="mt-2 flex justify-end gap-1 text-muted-foreground hover-reveal">
                       <button
                         aria-label="View"
                         onClick={() => setViewing(t)}
-                        className="rounded p-1 hover:bg-muted"
+                        className="grid h-9 w-9 place-items-center rounded-md hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
                       >
                         <Eye className="h-3.5 w-3.5" />
                       </button>
                       <button
                         aria-label="Edit"
                         onClick={() => openEdit(t)}
-                        className="rounded p-1 hover:bg-muted"
+                        className="grid h-9 w-9 place-items-center rounded-md hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
                       <button
                         aria-label="Delete"
                         onClick={() => setDeleting(t)}
-                        className="rounded p-1 text-destructive hover:bg-destructive/10"
+                        className="grid h-9 w-9 place-items-center rounded-md text-destructive hover:bg-destructive/10 sm:h-8 sm:w-8"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -461,7 +461,7 @@ function TasksPage() {
               </Button>
               <Button
                 onClick={() => setViewing(null)}
-                className="bg-gradient-primary text-primary-foreground"
+                className="bg-primary text-primary-foreground"
               >
                 Close
               </Button>
@@ -529,16 +529,18 @@ function TaskFormModal({
     <Modal open={open} onClose={onClose} title={title} description={description} size="lg">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Label>Title *</Label>
+          <Label htmlFor="tasks-title">Title *</Label>
           <Input
+            id="tasks-title"
             value={form.title}
             onChange={(e) => set("title", e.target.value)}
             placeholder="e.g. Send Q3 proposal"
           />
         </div>
         <div className="sm:col-span-2">
-          <Label>Description</Label>
+          <Label htmlFor="tasks-description">Description</Label>
           <Textarea
+            id="tasks-description"
             rows={3}
             value={form.description ?? ""}
             onChange={(e) => set("description", e.target.value)}
@@ -547,7 +549,7 @@ function TaskFormModal({
         <div>
           <Label>Status</Label>
           <Select value={form.status} onValueChange={(v) => set("status", v as TaskStatus)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Status">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -562,7 +564,7 @@ function TaskFormModal({
         <div>
           <Label>Priority</Label>
           <Select value={form.priority} onValueChange={(v) => set("priority", v as TaskPriority)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Priority">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -577,7 +579,7 @@ function TaskFormModal({
         <div>
           <Label>Assigned to *</Label>
           <Select value={form.assignedToId} onValueChange={(v) => set("assignedToId", v)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Assigned to">
               <SelectValue placeholder="Choose an employee" />
             </SelectTrigger>
             <SelectContent>
@@ -590,16 +592,18 @@ function TaskFormModal({
           </Select>
         </div>
         <div>
-          <Label>Due date *</Label>
+          <Label htmlFor="tasks-due-date">Due date *</Label>
           <Input
+            id="tasks-due-date"
             type="date"
             value={form.dueDate}
             onChange={(e) => set("dueDate", e.target.value)}
           />
         </div>
         <div className="sm:col-span-2">
-          <Label>Related to (optional)</Label>
+          <Label htmlFor="tasks-related-to-optional">Related to (optional)</Label>
           <Input
+            id="tasks-related-to-optional"
             value={form.relatedTo ?? ""}
             onChange={(e) => set("relatedTo", e.target.value)}
             placeholder="Customer, deal, or project"
@@ -610,7 +614,7 @@ function TaskFormModal({
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={onSubmit} className="bg-gradient-primary text-primary-foreground">
+        <Button onClick={onSubmit} className="bg-primary text-primary-foreground">
           {submitLabel}
         </Button>
       </div>

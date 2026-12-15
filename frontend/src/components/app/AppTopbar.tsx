@@ -1,9 +1,9 @@
 import { Moon, Search, Sun, LogOut, User as UserIcon, Menu } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
-import { Input } from "@/components/ui/input";
+import { initials } from "@/lib/normalize";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,78 +13,118 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { BrandMark } from "./BrandMark";
 
-export function AppTopbar({ onMenuClick }: { onMenuClick: () => void }) {
+export function AppTopbar({
+  onMenuClick,
+  menuOpen,
+}: {
+  onMenuClick: () => void;
+  menuOpen: boolean;
+}) {
   const { theme, toggle } = useTheme();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
 
-  const initials = (user?.name ?? "U")
-    .split(" ")
-    .slice(0, 2)
-    .map((s) => s[0])
-    .join("")
-    .toUpperCase();
-
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-background/70 px-4 backdrop-blur-xl md:px-6">
+    <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border bg-background/95 px-3 supports-[backdrop-filter]:bg-background/80 supports-[backdrop-filter]:backdrop-blur md:px-8">
       <Button
         variant="ghost"
         size="icon"
-        className="lg:hidden"
+        className="h-11 w-11 lg:hidden"
         onClick={onMenuClick}
         aria-label="Open menu"
+        aria-expanded={menuOpen}
+        aria-controls="mobile-menu"
       >
         <Menu className="h-5 w-5" />
       </Button>
+      <Link to="/dashboard" className="rounded-md lg:hidden" aria-label="PulseCRM dashboard">
+        <BrandMark className="h-8 w-8" />
+      </Link>
 
       <form
-        className="relative hidden max-w-md flex-1 md:block"
+        role="search"
+        className="relative hidden w-full max-w-md md:block"
         onSubmit={(e) => {
           e.preventDefault();
           const q = search.trim();
           navigate({ to: "/customers", search: q ? { q } : {} });
         }}
       >
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
+        <label htmlFor="global-search" className="sr-only">
+          Search customers
+        </label>
+        <Search
+          aria-hidden
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <input
+          id="global-search"
+          type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          aria-label="Search customers"
-          placeholder="Search customers by name, company, email or city..."
-          className="h-10 rounded-full border-transparent bg-muted pl-10 focus-visible:border-ring focus-visible:bg-background"
+          placeholder="Search customers…"
+          autoComplete="off"
+          spellCheck={false}
+          className="h-10 w-full rounded-md border border-border bg-card pl-9 pr-14 text-sm placeholder:text-muted-foreground hover:border-input focus-visible:border-ring"
         />
+        <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border bg-muted px-1.5 font-mono text-[10.5px] text-muted-foreground lg:block">
+          Enter
+        </kbd>
       </form>
 
-      <div className="ml-auto flex items-center gap-1 sm:gap-2">
-        <Button variant="ghost" size="icon" aria-label="Toggle theme" onClick={toggle}>
+      <div className="ml-auto flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-11 w-11 md:hidden"
+          aria-label="Search customers"
+          onClick={() => navigate({ to: "/customers" })}
+        >
+          <Search className="h-5 w-5" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-11 w-11"
+          aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+          onClick={toggle}
+        >
           {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
         </Button>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
-              className="ml-1 flex items-center gap-2 rounded-full p-1 pr-2 transition-colors hover:bg-muted"
-              aria-label="Account"
+              type="button"
+              className="ml-1 flex h-11 items-center gap-2.5 rounded-md px-1.5 transition-colors hover:bg-muted sm:pr-3"
+              aria-label={`Account menu for ${user?.name ?? "guest"}`}
             >
-              <Avatar className="h-8 w-8 border border-border">
-                <AvatarFallback className="bg-gradient-primary text-xs font-semibold text-primary-foreground">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
-              <div className="hidden text-left sm:block">
-                <p className="text-sm font-semibold leading-none">{user?.name ?? "Guest"}</p>
-                <p className="text-xs text-muted-foreground">{user?.role ?? "—"}</p>
-              </div>
+              <span
+                aria-hidden
+                className="grid h-8 w-8 place-items-center rounded-full bg-foreground text-[11px] font-medium text-background"
+              >
+                {initials(user?.name ?? "U")}
+              </span>
+              <span className="hidden text-left sm:block">
+                <span className="block max-w-40 truncate text-sm font-medium leading-tight">
+                  {user?.name ?? "Guest"}
+                </span>
+                <span className="block max-w-40 truncate text-xs text-muted-foreground">
+                  {user?.role ?? "—"}
+                </span>
+              </span>
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>{user?.email ?? "Not signed in"}</DropdownMenuLabel>
+          <DropdownMenuContent align="end" className="w-60">
+            <DropdownMenuLabel className="truncate font-normal text-muted-foreground">
+              {user?.email ?? "Not signed in"}
+            </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => navigate({ to: "/settings" })}>
-              <UserIcon className="mr-2 h-4 w-4" /> Profile
+              <UserIcon className="mr-2 h-4 w-4" /> Profile and settings
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => {

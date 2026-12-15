@@ -42,6 +42,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
+    // Native scrollbars, inputs and the browser chrome follow the theme too.
+    document.documentElement.style.colorScheme = theme;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", theme === "dark" ? "#0a0a0a" : "#f7f7f5");
     localStorage.setItem(STORAGE_KEY, preference);
   }, [theme, preference]);
 

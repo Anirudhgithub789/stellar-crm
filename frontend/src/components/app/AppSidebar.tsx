@@ -10,101 +10,213 @@ import {
   BarChart3,
   Settings as SettingsIcon,
   LogOut,
-  ChevronLeft,
-  Sparkles,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
 } from "lucide-react";
-import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
-import { Button } from "@/components/ui/button";
+import { initials } from "@/lib/normalize";
+import { BrandMark, BrandName } from "./BrandMark";
 
-const NAV = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/customers", label: "Customers", icon: Users },
-  { to: "/leads", label: "Leads", icon: UserPlus },
-  { to: "/deals", label: "Deals", icon: Handshake },
-  { to: "/employees", label: "Employees", icon: Briefcase },
-  { to: "/meetings", label: "Meetings", icon: CalendarClock },
-  { to: "/tasks", label: "Tasks", icon: ListChecks },
-  { to: "/reports", label: "Reports", icon: BarChart3 },
-  { to: "/settings", label: "Settings", icon: SettingsIcon },
+const GROUPS = [
+  {
+    label: "Sell",
+    items: [
+      { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { to: "/customers", label: "Customers", icon: Users },
+      { to: "/leads", label: "Leads", icon: UserPlus },
+      { to: "/deals", label: "Deals", icon: Handshake },
+    ],
+  },
+  {
+    label: "Plan",
+    items: [
+      { to: "/meetings", label: "Meetings", icon: CalendarClock },
+      { to: "/tasks", label: "Tasks", icon: ListChecks },
+    ],
+  },
+  {
+    label: "Team",
+    items: [
+      { to: "/employees", label: "Employees", icon: Briefcase },
+      { to: "/reports", label: "Reports", icon: BarChart3 },
+    ],
+  },
 ] as const;
 
-export function AppSidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+export function AppSidebar({
+  collapsed,
+  onToggle,
+  variant = "rail",
+  onNavigate,
+}: {
+  collapsed: boolean;
+  onToggle: () => void;
+  /** "rail" is the desktop sidebar; "drawer" is the phone and tablet menu. */
+  variant?: "rail" | "drawer";
+  onNavigate?: () => void;
+}) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const drawer = variant === "drawer";
+
+  const itemClass = (active: boolean) =>
+    cn(
+      "group relative flex min-h-10 items-center gap-3 rounded-md px-3 text-[14px] transition-colors",
+      drawer && "min-h-11",
+      active
+        ? "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-2 before:left-0 before:w-[2px] before:rounded-full before:bg-sidebar-primary"
+        : "text-sidebar-foreground/75 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
+      collapsed && "justify-center px-0",
+    );
 
   return (
     <aside
+      aria-label="Main navigation"
       className={cn(
-        "sticky top-0 z-30 flex h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-all duration-300",
-        collapsed ? "w-[76px]" : "w-64",
+        "sticky top-0 z-30 flex h-dvh shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-200",
+        drawer ? "w-full" : collapsed ? "w-[72px]" : "w-60",
       )}
     >
-      <div className="flex h-16 items-center justify-between px-4">
-        <Link to="/dashboard" className="flex items-center gap-2 overflow-hidden">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-primary text-primary-foreground shadow-glow">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          {!collapsed && (
-            <span className="truncate font-display text-lg font-bold tracking-tight">
-              Pulse<span className="text-primary">CRM</span>
-            </span>
-          )}
-        </Link>
-        <button
-          onClick={onToggle}
-          aria-label="Toggle sidebar"
-          className="hidden rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground lg:inline-flex"
+      <div className={cn("flex h-16 items-center gap-2 px-4", collapsed && "justify-center px-0")}>
+        <Link
+          to="/dashboard"
+          onClick={onNavigate}
+          className="flex min-w-0 items-center gap-2.5 rounded-md"
+          aria-label="PulseCRM dashboard"
         >
-          <ChevronLeft className={cn("h-4 w-4 transition-transform", collapsed && "rotate-180")} />
-        </button>
+          <BrandMark />
+          {!collapsed && <BrandName className="truncate text-white" />}
+        </Link>
+        {drawer ? (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label="Close menu"
+            className="ml-auto grid h-11 w-11 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-accent hover:text-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        ) : (
+          !collapsed && (
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-label="Collapse sidebar"
+              aria-expanded={!collapsed}
+              className="ml-auto grid h-9 w-9 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-accent hover:text-white"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          )
+        )}
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
-        {NAV.map((item) => {
-          const active = pathname === item.to || pathname.startsWith(item.to + "/");
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              className={cn(
-                "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
-                active
-                  ? "bg-gradient-primary text-primary-foreground shadow-soft"
-                  : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                collapsed && "justify-center px-2",
-              )}
-            >
-              <Icon className="h-5 w-5 shrink-0" />
-              {!collapsed && <span className="truncate">{item.label}</span>}
-              {collapsed && (
-                <span className="pointer-events-none absolute left-full ml-3 whitespace-nowrap rounded-md bg-popover px-2 py-1 text-xs text-popover-foreground opacity-0 shadow-md transition-opacity group-hover:opacity-100">
-                  {item.label}
-                </span>
-              )}
-            </Link>
-          );
-        })}
+      {!drawer && collapsed && (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label="Expand sidebar"
+          aria-expanded={false}
+          className="mx-auto mb-2 grid h-9 w-9 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-accent hover:text-white"
+        >
+          <PanelLeftOpen className="h-4 w-4" />
+        </button>
+      )}
+
+      <nav className="flex-1 overflow-y-auto px-3 pb-4">
+        {GROUPS.map((group) => (
+          <div key={group.label} className="mt-4 first:mt-1">
+            {collapsed ? (
+              <div className="mx-3 mb-2 h-px bg-sidebar-border" aria-hidden />
+            ) : (
+              <p className="mb-1.5 px-3 font-mono text-[10.5px] uppercase tracking-[0.12em] text-sidebar-muted">
+                {group.label}
+              </p>
+            )}
+            <ul className="space-y-0.5">
+              {group.items.map((item) => {
+                const active = pathname === item.to || pathname.startsWith(item.to + "/");
+                const Icon = item.icon;
+                return (
+                  <li key={item.to}>
+                    <Link
+                      to={item.to}
+                      onClick={onNavigate}
+                      aria-current={active ? "page" : undefined}
+                      aria-label={collapsed ? item.label : undefined}
+                      title={collapsed ? item.label : undefined}
+                      className={itemClass(active)}
+                    >
+                      <Icon
+                        className={cn(
+                          "h-[18px] w-[18px] shrink-0",
+                          active ? "text-white" : "text-sidebar-muted group-hover:text-white",
+                        )}
+                        strokeWidth={1.75}
+                      />
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
 
-      <div className="border-t border-sidebar-border p-3">
-        <Button
-          variant="ghost"
-          className={cn(
-            "w-full justify-start gap-3 text-sidebar-foreground/80 hover:bg-sidebar-accent",
-            collapsed && "justify-center",
-          )}
-          onClick={() => {
-            logout();
-            navigate({ to: "/auth/login" });
-          }}
+      <div className="space-y-1 border-t border-sidebar-border p-3">
+        <Link
+          to="/settings"
+          onClick={onNavigate}
+          aria-current={pathname.startsWith("/settings") ? "page" : undefined}
+          aria-label={collapsed ? "Settings" : undefined}
+          title={collapsed ? "Settings" : undefined}
+          className={itemClass(pathname.startsWith("/settings"))}
         >
-          <LogOut className="h-5 w-5" />
-          {!collapsed && <span>Log out</span>}
-        </Button>
+          <SettingsIcon
+            className="h-[18px] w-[18px] shrink-0 text-sidebar-muted group-hover:text-white"
+            strokeWidth={1.75}
+          />
+          {!collapsed && <span>Settings</span>}
+        </Link>
+
+        <div
+          className={cn(
+            "flex items-center gap-2.5 rounded-md px-2 py-2",
+            collapsed && "flex-col px-0",
+          )}
+        >
+          <span
+            aria-hidden
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sidebar-accent text-[11px] font-medium text-white"
+          >
+            {initials(user?.name ?? "U")}
+          </span>
+          {!collapsed && (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] text-white">{user?.name ?? "Guest"}</p>
+              <p className="truncate text-[12px] text-sidebar-muted">{user?.role}</p>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              navigate({ to: "/auth/login" });
+            }}
+            aria-label="Log out"
+            title="Log out"
+            className={cn(
+              "grid shrink-0 place-items-center rounded-md text-sidebar-muted hover:bg-sidebar-accent hover:text-white",
+              drawer ? "h-11 w-11" : "h-9 w-9",
+            )}
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
       </div>
     </aside>
   );

@@ -3,6 +3,14 @@ import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 
+const toneDot: Record<string, string> = {
+  primary: "bg-primary",
+  success: "bg-success",
+  warning: "bg-warning",
+  destructive: "bg-destructive",
+  accent: "bg-chart-5",
+};
+
 export function StatCard({
   label,
   value,
@@ -16,25 +24,27 @@ export function StatCard({
   icon: LucideIcon;
   tone?: "primary" | "success" | "warning" | "destructive" | "accent";
 }) {
-  const toneMap: Record<string, string> = {
-    primary: "from-primary/15 to-primary/5 text-primary",
-    success: "from-success/15 to-success/5 text-success",
-    warning: "from-warning/20 to-warning/5 text-warning",
-    destructive: "from-destructive/15 to-destructive/5 text-destructive",
-    accent: "from-chart-5/15 to-chart-5/5 text-chart-5",
-  };
   const up = (delta ?? 0) >= 0;
 
   return (
-    <Card className="group overflow-hidden border-border/60 shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:shadow-glow">
-      <CardContent className="flex items-center justify-between gap-4 p-5">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-muted-foreground">{label}</p>
-          <p className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">{value}</p>
+    <Card className="overflow-hidden">
+      <CardContent className="flex h-full flex-col gap-5 p-4 sm:p-5">
+        <p className="flex items-start gap-2 text-[13px] leading-snug text-muted-foreground">
+          <Icon aria-hidden className="mt-px h-4 w-4 shrink-0" strokeWidth={1.75} />
+          <span>{label}</span>
+          <span
+            aria-hidden
+            className={cn("ml-auto mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full", toneDot[tone])}
+          />
+        </p>
+        <div className="mt-auto">
+          <p className="font-display text-[24px] font-medium sm:text-[28px] leading-none tracking-[-0.03em] tabular-nums">
+            {value}
+          </p>
           {typeof delta === "number" && (
             <p
               className={cn(
-                "mt-1 inline-flex items-center gap-1 text-xs font-semibold",
+                "mt-2 inline-flex items-center gap-1 text-xs font-medium",
                 up ? "text-success" : "text-destructive",
               )}
             >
@@ -43,14 +53,6 @@ export function StatCard({
               {delta}% vs last month
             </p>
           )}
-        </div>
-        <div
-          className={cn(
-            "grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br transition-transform group-hover:scale-110",
-            toneMap[tone],
-          )}
-        >
-          <Icon className="h-6 w-6" />
         </div>
       </CardContent>
     </Card>

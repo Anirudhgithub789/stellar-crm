@@ -60,12 +60,13 @@ export const Route = createFileRoute("/_app/settings")({
   component: SettingsPage,
 });
 
+// Swatch colours match the accent rules at the end of styles.css.
 const accents = [
-  { key: "blue" as Accent, cls: "from-[oklch(0.62_0.19_256)] to-[oklch(0.72_0.14_240)]" },
-  { key: "violet" as Accent, cls: "from-[oklch(0.55_0.24_290)] to-[oklch(0.68_0.20_310)]" },
-  { key: "emerald" as Accent, cls: "from-[oklch(0.58_0.16_155)] to-[oklch(0.70_0.14_170)]" },
-  { key: "rose" as Accent, cls: "from-[oklch(0.60_0.22_20)] to-[oklch(0.72_0.16_35)]" },
-  { key: "amber" as Accent, cls: "from-[oklch(0.72_0.18_75)] to-[oklch(0.78_0.13_85)]" },
+  { key: "magenta" as Accent, label: "Magenta", cls: "bg-[#d0106f]" },
+  { key: "blue" as Accent, label: "Blue", cls: "bg-[#2453c9]" },
+  { key: "teal" as Accent, label: "Teal", cls: "bg-[#0b6c77]" },
+  { key: "emerald" as Accent, label: "Emerald", cls: "bg-[#17794b]" },
+  { key: "amber" as Accent, label: "Amber", cls: "bg-[#a35a00]" },
 ];
 
 function SettingsPage() {
@@ -115,7 +116,9 @@ function SettingsPage() {
   }));
 
   // Appearance
-  const [accent, setAccentState] = useState<Accent>(() => loadPrefs().accent ?? "blue");
+  const [accent, setAccentState] = useState<Accent>(
+    () => accents.find((a) => a.key === loadPrefs().accent)?.key ?? "magenta",
+  );
   const [density, setDensityState] = useState<Density>(() => loadPrefs().density ?? "comfortable");
   // Appearance changes apply and save straight away, like the theme.
   const setAccent = (next: Accent) => {
@@ -215,43 +218,47 @@ function SettingsPage() {
             <CardContent className="space-y-6">
               <div className="flex items-center gap-4">
                 <Avatar className="h-20 w-20 border-4 border-background shadow-soft">
-                  <AvatarFallback className="bg-gradient-primary text-xl font-bold text-primary-foreground">
+                  <AvatarFallback className="bg-primary text-xl font-bold text-primary-foreground">
                     {initials(profile.name || "U")}
                   </AvatarFallback>
                 </Avatar>
                 <div>
-                  <p className="font-display text-lg font-bold">{profile.name || "Your Name"}</p>
+                  <p className="font-display text-lg font-medium">{profile.name || "Your Name"}</p>
                   <p className="text-sm text-muted-foreground">{profile.role || user?.role}</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Full name *</Label>
+                  <Label htmlFor="settin-full-name">Full name *</Label>
                   <Input
+                    id="settin-full-name"
                     value={profile.name}
                     onChange={(e) => setProfile({ ...profile, name: e.target.value })}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Email *</Label>
+                  <Label htmlFor="settin-email">Email *</Label>
                   <Input
+                    id="settin-email"
                     type="email"
                     value={profile.email}
                     onChange={(e) => setProfile({ ...profile, email: e.target.value })}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Job title</Label>
+                  <Label htmlFor="settin-job-title">Job title</Label>
                   <Input
+                    id="settin-job-title"
                     value={profile.role}
                     onChange={(e) => setProfile({ ...profile, role: e.target.value })}
                     placeholder="e.g. Account Executive"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Phone *</Label>
+                  <Label htmlFor="settin-phone">Phone *</Label>
                   <Input
+                    id="settin-phone"
                     value={profile.phone}
                     onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
                     placeholder="+91 98765 43210"
@@ -266,7 +273,7 @@ function SettingsPage() {
                 <Button
                   onClick={saveProfile}
                   disabled={savingProfile}
-                  className="bg-gradient-primary text-primary-foreground"
+                  className="bg-primary text-primary-foreground"
                 >
                   Save changes
                 </Button>
@@ -286,9 +293,11 @@ function SettingsPage() {
             </CardHeader>
             <CardContent className="max-w-lg space-y-5">
               <div className="space-y-2">
-                <Label>Current password</Label>
+                <Label htmlFor="settings-current-password">Current password</Label>
                 <div className="relative">
                   <Input
+                    id="settings-current-password"
+                    autoComplete="current-password"
                     type={showPwd ? "text" : "password"}
                     value={pwd.current}
                     onChange={(e) => setPwd({ ...pwd, current: e.target.value })}
@@ -296,15 +305,19 @@ function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => setShowPwd((s) => !s)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted"
+                    aria-label={showPwd ? "Hide passwords" : "Show passwords"}
+                    aria-pressed={showPwd}
+                    className="absolute right-0.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:bg-muted"
                   >
                     {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>New password</Label>
+                <Label htmlFor="settin-new-password">New password</Label>
                 <Input
+                  id="settin-new-password"
+                  autoComplete="new-password"
                   type={showPwd ? "text" : "password"}
                   value={pwd.next}
                   onChange={(e) => setPwd({ ...pwd, next: e.target.value })}
@@ -330,8 +343,10 @@ function SettingsPage() {
                 )}
               </div>
               <div className="space-y-2">
-                <Label>Confirm new password</Label>
+                <Label htmlFor="settin-confirm-new-password">Confirm new password</Label>
                 <Input
+                  id="settin-confirm-new-password"
+                  autoComplete="new-password"
                   type={showPwd ? "text" : "password"}
                   value={pwd.confirm}
                   onChange={(e) => setPwd({ ...pwd, confirm: e.target.value })}
@@ -382,7 +397,7 @@ function SettingsPage() {
                 >
                   Cancel
                 </Button>
-                <Button onClick={savePwd} className="bg-gradient-primary text-primary-foreground">
+                <Button onClick={savePwd} className="bg-primary text-primary-foreground">
                   Update password
                 </Button>
               </div>
@@ -447,7 +462,7 @@ function SettingsPage() {
                 />
               </NotifSection>
               <div className="flex justify-end gap-2 border-t border-border/60 pt-4">
-                <Button onClick={saveNotif} className="bg-gradient-primary text-primary-foreground">
+                <Button onClick={saveNotif} className="bg-primary text-primary-foreground">
                   Save preferences
                 </Button>
               </div>
@@ -494,10 +509,11 @@ function SettingsPage() {
                     <button
                       key={a.key}
                       onClick={() => setAccent(a.key)}
-                      aria-label={`${a.key} accent`}
+                      aria-label={`${a.label} accent`}
+                      title={a.label}
                       aria-pressed={accent === a.key}
                       className={cn(
-                        "h-10 w-10 rounded-full bg-gradient-to-br shadow-soft transition-all hover:scale-110",
+                        "h-11 w-11 cursor-pointer rounded-full border border-black/10",
                         a.cls,
                         // An outline, not a ring: shadow-soft would override a ring's box-shadow.
                         accent === a.key && "outline-2 outline-offset-2 outline-foreground",
@@ -543,7 +559,7 @@ function SettingsPage() {
               <div className="space-y-2">
                 <Label>Date format</Label>
                 <Select value={dateFmt} onValueChange={setDateFmt}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Date format">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -616,7 +632,7 @@ function ThemeSwatch({
     <button
       onClick={onClick}
       className={cn(
-        "group rounded-xl border p-2 text-left transition-all hover:-translate-y-0.5 hover:shadow-soft",
+        "group rounded-xl border p-2 text-left transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-soft",
         active ? "border-primary ring-2 ring-primary/30" : "border-border/60",
       )}
     >
@@ -643,7 +659,7 @@ function DensityCard({
     <button
       onClick={onClick}
       className={cn(
-        "rounded-xl border p-3 text-left transition-all hover:-translate-y-0.5 hover:shadow-soft",
+        "rounded-xl border p-3 text-left transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-soft",
         active ? "border-primary ring-2 ring-primary/30" : "border-border/60",
       )}
     >

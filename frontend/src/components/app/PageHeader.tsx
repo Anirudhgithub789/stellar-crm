@@ -12,16 +12,18 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
+    <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="truncate font-display text-2xl font-bold tracking-tight sm:text-3xl">
+        <h1 className="font-display text-[26px] font-medium leading-tight tracking-[-0.035em] sm:text-[30px]">
           {title}
         </h1>
         {description && (
-          <p className="mt-1 text-sm text-muted-foreground sm:text-base">{description}</p>
+          <p className="mt-1.5 max-w-prose text-sm text-muted-foreground sm:text-[15px]">
+            {description}
+          </p>
         )}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 sm:shrink-0">{actions}</div>}
     </div>
   );
 }
@@ -36,7 +38,7 @@ export function PlaceholderCard({
   className?: string;
 }) {
   return (
-    <Card className={cn("border-dashed border-border/70 shadow-soft", className)}>
+    <Card className={cn("border-dashed", className)}>
       <CardHeader>
         <CardTitle className="font-display">{title}</CardTitle>
       </CardHeader>

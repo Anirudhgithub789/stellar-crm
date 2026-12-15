@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { EmptyState as Empty } from "@/components/app/Illustrations";
 import { useEffect, useMemo, useState } from "react";
 import { customersService } from "@/services/crm";
 import { apiError } from "@/services/api";
@@ -278,11 +279,23 @@ function CustomersPage() {
     }
   };
 
-  const SortableHead = ({ label, k }: { label: string; k: SortKey }) => (
-    <TableHead>
+  const SortableHead = ({
+    label,
+    k,
+    className,
+  }: {
+    label: string;
+    k: SortKey;
+    className?: string;
+  }) => (
+    <TableHead
+      className={className}
+      aria-sort={sort.key === k ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+    >
       <button
+        type="button"
         onClick={() => toggleSort(k)}
-        className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground"
+        className="-my-2 inline-flex min-h-10 items-center gap-1 rounded uppercase hover:text-foreground"
       >
         {label}
         <ArrowUpDown className={`h-3 w-3 ${sort.key === k ? "text-primary" : ""}`} />
@@ -300,11 +313,7 @@ function CustomersPage() {
             <Button variant="outline" size="sm" onClick={exportCsv}>
               <Download className="mr-2 h-4 w-4" /> Export CSV
             </Button>
-            <Button
-              size="sm"
-              onClick={openAdd}
-              className="bg-gradient-primary text-primary-foreground"
-            >
+            <Button size="sm" onClick={openAdd} className="bg-primary text-primary-foreground">
               <Plus className="mr-2 h-4 w-4" /> Add Customer
             </Button>
           </>
@@ -318,12 +327,13 @@ function CustomersPage() {
             <div className="relative min-w-[220px] flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
+                aria-label="Search customers"
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Search by name, company, email, city..."
+                placeholder="Search by name, company, email, city…"
                 className="h-10 pl-10"
               />
             </div>
@@ -336,7 +346,7 @@ function CustomersPage() {
                   setPage(1);
                 }}
               >
-                <SelectTrigger className="h-10 w-[140px]">
+                <SelectTrigger aria-label="Filter by status" className="h-10 w-[140px]">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -355,7 +365,7 @@ function CustomersPage() {
                   setPage(1);
                 }}
               >
-                <SelectTrigger className="h-10 w-[160px]">
+                <SelectTrigger aria-label="Filter by owner" className="h-10 w-[160px]">
                   <SelectValue placeholder="Owner" />
                 </SelectTrigger>
                 <SelectContent>
@@ -375,12 +385,12 @@ function CustomersPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <SortableHead label="ID" k="id" />
+                  <SortableHead label="ID" k="id" className="hidden xl:table-cell" />
                   <SortableHead label="Customer" k="name" />
                   <SortableHead label="Company" k="company" />
-                  <TableHead className="hidden lg:table-cell">Email</TableHead>
-                  <TableHead className="hidden lg:table-cell">Phone</TableHead>
-                  <SortableHead label="City" k="city" />
+                  <TableHead className="hidden xl:table-cell">Email</TableHead>
+                  <TableHead className="hidden 2xl:table-cell">Phone</TableHead>
+                  <SortableHead label="City" k="city" className="hidden xl:table-cell" />
                   <SortableHead label="Status" k="status" />
                   <SortableHead label="Owner" k="assignedTo" />
                   <TableHead className="text-right">Actions</TableHead>
@@ -388,24 +398,25 @@ function CustomersPage() {
               </TableHeader>
               <TableBody>
                 {pageRows.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={9}
-                      className="py-10 text-center text-sm text-muted-foreground"
-                    >
-                      No customers match your filters.
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={9}>
+                      <Empty
+                        kind="customers"
+                        title="No customers match"
+                        description="Try a different search, or clear the status and owner filters."
+                      />
                     </TableCell>
                   </TableRow>
                 )}
                 {pageRows.map((c) => (
                   <TableRow key={c.id} className="hover:bg-muted/40">
-                    <TableCell className="font-mono text-xs text-muted-foreground">
+                    <TableCell className="hidden font-mono text-xs text-muted-foreground xl:table-cell">
                       {c.id}
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar className="h-9 w-9">
-                          <AvatarFallback className="bg-gradient-primary text-xs font-semibold text-primary-foreground">
+                          <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
                             {c.name
                               .split(" ")
                               .map((s) => s[0])
@@ -428,13 +439,13 @@ function CustomersPage() {
                       </div>
                     </TableCell>
                     <TableCell className="text-sm">{c.company}</TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">
+                    <TableCell className="hidden text-sm text-muted-foreground xl:table-cell">
                       {c.email}
                     </TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">
+                    <TableCell className="hidden whitespace-nowrap text-sm text-muted-foreground tabular-nums 2xl:table-cell">
                       {c.phone}
                     </TableCell>
-                    <TableCell className="text-sm">{c.city}</TableCell>
+                    <TableCell className="hidden text-sm xl:table-cell">{c.city}</TableCell>
                     <TableCell>
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusTone[c.status]}`}
@@ -443,13 +454,19 @@ function CustomersPage() {
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary" className="font-medium">
+                      <Badge variant="secondary" className="font-medium xl:whitespace-nowrap">
                         {c.assignedTo}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1">
-                        <Button asChild variant="ghost" size="icon" title="View">
+                        <Button
+                          asChild
+                          variant="ghost"
+                          size="icon"
+                          title="View"
+                          aria-label="View customer"
+                        >
                           <Link to="/customers/$id" params={{ id: c.id }}>
                             <Eye className="h-4 w-4" />
                           </Link>
@@ -501,9 +518,7 @@ function CustomersPage() {
                     key={n}
                     variant={n === currentPage ? "default" : "outline"}
                     size="sm"
-                    className={
-                      n === currentPage ? "bg-gradient-primary text-primary-foreground" : ""
-                    }
+                    className={n === currentPage ? "bg-primary text-primary-foreground" : ""}
                     onClick={() => setPage(n)}
                   >
                     {n}
@@ -606,33 +621,54 @@ function CustomerFormModal({
         className="grid grid-cols-1 gap-4 sm:grid-cols-2"
       >
         <div className="space-y-1.5 sm:col-span-1">
-          <Label>Full name *</Label>
-          <Input value={form.name} onChange={(e) => set("name", e.target.value)} />
+          <Label htmlFor="custom-full-name">Full name *</Label>
+          <Input
+            id="custom-full-name"
+            value={form.name}
+            onChange={(e) => set("name", e.target.value)}
+          />
         </div>
         <div className="space-y-1.5 sm:col-span-1">
-          <Label>Company *</Label>
-          <Input value={form.company} onChange={(e) => set("company", e.target.value)} />
+          <Label htmlFor="custom-company">Company *</Label>
+          <Input
+            id="custom-company"
+            value={form.company}
+            onChange={(e) => set("company", e.target.value)}
+          />
         </div>
         <div className="space-y-1.5 sm:col-span-1">
-          <Label>Email *</Label>
-          <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} />
+          <Label htmlFor="custom-email">Email *</Label>
+          <Input
+            id="custom-email"
+            type="email"
+            value={form.email}
+            onChange={(e) => set("email", e.target.value)}
+          />
         </div>
         <div className="space-y-1.5 sm:col-span-1">
-          <Label>Phone *</Label>
-          <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} />
+          <Label htmlFor="custom-phone">Phone *</Label>
+          <Input
+            id="custom-phone"
+            value={form.phone}
+            onChange={(e) => set("phone", e.target.value)}
+          />
         </div>
         <div className="space-y-1.5 sm:col-span-1">
-          <Label>City *</Label>
-          <Input value={form.city} onChange={(e) => set("city", e.target.value)} />
+          <Label htmlFor="custom-city">City *</Label>
+          <Input id="custom-city" value={form.city} onChange={(e) => set("city", e.target.value)} />
         </div>
         <div className="space-y-1.5 sm:col-span-1">
-          <Label>Address</Label>
-          <Input value={form.address ?? ""} onChange={(e) => set("address", e.target.value)} />
+          <Label htmlFor="custom-address">Address</Label>
+          <Input
+            id="custom-address"
+            value={form.address ?? ""}
+            onChange={(e) => set("address", e.target.value)}
+          />
         </div>
         <div className="space-y-1.5 sm:col-span-1">
           <Label>Status</Label>
           <Select value={form.status} onValueChange={(v) => set("status", v as Customer["status"])}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Status">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -647,7 +683,7 @@ function CustomerFormModal({
         <div className="space-y-1.5 sm:col-span-2">
           <Label>Assigned employee</Label>
           <Select value={form.assignedToId ?? NONE} onValueChange={(v) => set("assignedToId", v)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Assigned employee">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -673,7 +709,7 @@ function CustomerFormModal({
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" className="bg-gradient-primary text-primary-foreground">
+          <Button type="submit" className="bg-primary text-primary-foreground">
             {submitLabel}
           </Button>
         </div>

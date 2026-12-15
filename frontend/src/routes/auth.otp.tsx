@@ -51,10 +51,10 @@ function OtpPage() {
 
   return (
     <div>
-      <div className="mb-6 grid h-12 w-12 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground shadow-glow">
+      <div className="mb-6 grid h-12 w-12 place-items-center rounded-2xl bg-primary text-primary-foreground">
         <ShieldCheck className="h-6 w-6" />
       </div>
-      <h1 className="font-display text-3xl font-bold tracking-tight">Verify your email</h1>
+      <h1 className="font-display text-3xl font-medium tracking-tight">Verify your email</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         We sent a 6-digit code to {email ? <strong>{email}</strong> : "your inbox"}. Enter it below.
       </p>
@@ -73,7 +73,7 @@ function OtpPage() {
         <Button
           type="submit"
           disabled={loading}
-          className="h-11 w-full bg-gradient-primary text-primary-foreground shadow-soft"
+          className="h-11 w-full bg-primary text-primary-foreground shadow-soft"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify code"}
         </Button>

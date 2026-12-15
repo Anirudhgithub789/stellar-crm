@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { EmptyState as Empty } from "@/components/app/Illustrations";
 import { useAuth } from "@/context/AuthContext";
 import { useEffect, useMemo, useState } from "react";
 import { meetingsService } from "@/services/crm";
@@ -255,7 +256,7 @@ function MeetingsPage() {
           <Button
             size="sm"
             onClick={() => openAdd()}
-            className="bg-gradient-primary text-primary-foreground"
+            className="bg-primary text-primary-foreground"
           >
             <Plus className="mr-2 h-4 w-4" /> Schedule
           </Button>
@@ -335,7 +336,7 @@ function MeetingsPage() {
                             e.stopPropagation();
                             setViewing(m);
                           }}
-                          className="truncate rounded bg-gradient-primary px-1.5 py-0.5 text-[10px] font-medium text-primary-foreground"
+                          className="truncate rounded bg-primary px-1.5 py-0.5 text-[10px] font-medium text-primary-foreground"
                           title={m.title}
                         >
                           {m.time} {m.title}
@@ -358,12 +359,12 @@ function MeetingsPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             {upcoming.length === 0 && (
-              <p className="text-sm text-muted-foreground">No upcoming meetings.</p>
+              <Empty compact kind="meetings" title="No upcoming meetings" />
             )}
             {upcoming.map((m) => (
               <div
                 key={m.id}
-                className="group rounded-xl border border-border/60 bg-card p-3 transition-all hover:-translate-y-0.5 hover:shadow-glow"
+                className="group rounded-xl border border-border/60 bg-card p-3 transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-glow"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -399,12 +400,12 @@ function MeetingsPage() {
       </div>
 
       <div className="mt-6">
-        <h3 className="mb-3 font-display text-lg font-bold">All Meetings</h3>
+        <h3 className="mb-3 font-display text-lg font-medium">All Meetings</h3>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {rows.map((m) => (
             <Card
               key={m.id}
-              className="group shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-glow"
+              className="group shadow-soft transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-glow"
             >
               <CardHeader className="flex-row items-start justify-between space-y-0">
                 <div className="min-w-0">
@@ -542,7 +543,7 @@ function MeetingsPage() {
               </Button>
               <Button
                 onClick={() => setViewing(null)}
-                className="bg-gradient-primary text-primary-foreground"
+                className="bg-primary text-primary-foreground"
               >
                 Close
               </Button>
@@ -614,8 +615,9 @@ function MeetingFormModal({
     <Modal open={open} onClose={onClose} title={title} description={description} size="lg">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Label>Title *</Label>
+          <Label htmlFor="meetin-title">Title *</Label>
           <Input
+            id="meetin-title"
             value={form.title}
             onChange={(e) => set("title", e.target.value)}
             placeholder="e.g. Discovery — Northwind"
@@ -624,7 +626,7 @@ function MeetingFormModal({
         <div>
           <Label>Customer *</Label>
           <Select value={form.customerId} onValueChange={(v) => set("customerId", v)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Customer">
               <SelectValue
                 placeholder={customers.length ? "Choose a customer" : "Add a customer first"}
               />
@@ -641,7 +643,7 @@ function MeetingFormModal({
         <div>
           <Label>Host *</Label>
           <Select value={form.ownerId} onValueChange={(v) => set("ownerId", v)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Host">
               <SelectValue placeholder="Choose a host" />
             </SelectTrigger>
             <SelectContent>
@@ -654,16 +656,27 @@ function MeetingFormModal({
           </Select>
         </div>
         <div>
-          <Label>Date *</Label>
-          <Input type="date" value={form.date} onChange={(e) => set("date", e.target.value)} />
-        </div>
-        <div>
-          <Label>Time *</Label>
-          <Input type="time" value={form.time} onChange={(e) => set("time", e.target.value)} />
-        </div>
-        <div>
-          <Label>Duration (min)</Label>
+          <Label htmlFor="meetin-date">Date *</Label>
           <Input
+            id="meetin-date"
+            type="date"
+            value={form.date}
+            onChange={(e) => set("date", e.target.value)}
+          />
+        </div>
+        <div>
+          <Label htmlFor="meetin-time">Time *</Label>
+          <Input
+            id="meetin-time"
+            type="time"
+            value={form.time}
+            onChange={(e) => set("time", e.target.value)}
+          />
+        </div>
+        <div>
+          <Label htmlFor="meetin-duration-min">Duration (min)</Label>
+          <Input
+            id="meetin-duration-min"
             type="number"
             min={15}
             step={15}
@@ -674,7 +687,7 @@ function MeetingFormModal({
         <div>
           <Label>Type</Label>
           <Select value={form.type} onValueChange={(v) => set("type", v as MeetingType)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -689,7 +702,7 @@ function MeetingFormModal({
         <div>
           <Label>Status</Label>
           <Select value={form.status} onValueChange={(v) => set("status", v as MeetingStatus)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Status">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -702,16 +715,18 @@ function MeetingFormModal({
           </Select>
         </div>
         <div className="sm:col-span-2">
-          <Label>Location (optional)</Label>
+          <Label htmlFor="meetin-location-optional">Location (optional)</Label>
           <Input
+            id="meetin-location-optional"
             value={form.location ?? ""}
             onChange={(e) => set("location", e.target.value)}
             placeholder="Meeting room, address or link"
           />
         </div>
         <div className="sm:col-span-2">
-          <Label>Notes</Label>
+          <Label htmlFor="meetin-notes">Notes</Label>
           <Textarea
+            id="meetin-notes"
             rows={3}
             value={form.notes ?? ""}
             onChange={(e) => set("notes", e.target.value)}
@@ -722,7 +737,7 @@ function MeetingFormModal({
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={onSubmit} className="bg-gradient-primary text-primary-foreground">
+        <Button onClick={onSubmit} className="bg-primary text-primary-foreground">
           {submitLabel}
         </Button>
       </div>

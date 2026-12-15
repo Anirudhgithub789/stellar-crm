@@ -1,10 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { EmptyState as Empty } from "@/components/app/Illustrations";
 import {
   Users,
   UserPlus,
   Trophy,
   XCircle,
-  DollarSign,
+  IndianRupee,
   CalendarClock,
   Plus,
   Download,
@@ -331,44 +332,45 @@ function DashboardPage() {
   };
 
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const today = now.toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
 
   return (
     <div className="space-y-6">
-      {/* Welcome */}
-      <Card className="relative overflow-hidden border-transparent bg-gradient-primary text-primary-foreground shadow-glow">
-        <div className="absolute inset-0 opacity-30 bg-gradient-hero" />
-        <CardContent className="relative grid gap-4 p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-8">
-          <div className="min-w-0">
-            <p className="text-sm/relaxed text-primary-foreground/80">Welcome back</p>
-            <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
-              Hi {name} 👋, here&apos;s what&apos;s happening today
-            </h2>
-            <p className="mt-2 max-w-xl text-sm text-primary-foreground/80">
-              You have <strong>{plural(dashboard.upcomingMeetings, "meeting")}</strong> in the next
-              7 days, <strong>{plural(dashboard.openDeals, "open deal")}</strong> and{" "}
-              <strong>{plural(dashboard.openTasks, "open task")}</strong>.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2 sm:justify-end">
-            <Button
-              variant="secondary"
-              onClick={exportSummary}
-              className="bg-white/15 text-primary-foreground hover:bg-white/25"
-            >
-              <Download className="mr-2 h-4 w-4" /> Export
-            </Button>
-            <Button
-              onClick={() => navigate({ to: "/deals" })}
-              className="bg-white text-primary hover:bg-white/90"
-            >
-              <Plus className="mr-2 h-4 w-4" /> New Deal
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Greeting */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+            {today}
+          </p>
+          <h1 className="mt-2 font-display text-[26px] font-medium leading-tight tracking-[-0.035em] sm:text-[30px]">
+            {greeting}, {name}
+          </h1>
+          <p className="mt-1.5 max-w-xl text-sm text-muted-foreground sm:text-[15px]">
+            <span className="text-foreground">{plural(dashboard.upcomingMeetings, "meeting")}</span>{" "}
+            in the next 7 days,{" "}
+            <span className="text-foreground">{plural(dashboard.openDeals, "open deal")}</span> and{" "}
+            <span className="text-foreground">{plural(dashboard.openTasks, "open task")}</span>.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={exportSummary}>
+            <Download className="h-4 w-4" /> Export Summary
+          </Button>
+          <Button onClick={() => navigate({ to: "/deals" })}>
+            <Plus className="h-4 w-4" /> New Deal
+          </Button>
+        </div>
+      </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6">
         <StatCard
           label="Total Customers"
           value={String(dashboard.totalCustomers)}
@@ -396,7 +398,7 @@ function DashboardPage() {
         <StatCard
           label="Won Revenue"
           value={formatMoney(dashboard.totalRevenue)}
-          icon={DollarSign}
+          icon={IndianRupee}
           tone="success"
         />
         <StatCard
@@ -454,7 +456,11 @@ function DashboardPage() {
           </CardHeader>
           <CardContent className="h-72">
             {dashboard.leadSources.length === 0 ? (
-              <EmptyChart text="No leads yet" />
+              <Empty
+                kind="chart"
+                title="No leads yet"
+                description="Lead sources appear once leads are added."
+              />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -555,7 +561,7 @@ function DashboardPage() {
           </CardHeader>
           <CardContent>
             {activities.length === 0 ? (
-              <EmptyList text="No recent activity" />
+              <Empty compact kind="activity" title="No recent activity" />
             ) : (
               <ul className="space-y-4">
                 {activities.map((a, i) => (
@@ -588,7 +594,9 @@ function DashboardPage() {
             </Button>
           </CardHeader>
           <CardContent className="space-y-3">
-            {upcoming.length === 0 && <EmptyList text="No upcoming meetings" />}
+            {upcoming.length === 0 && (
+              <Empty compact kind="meetings" title="No upcoming meetings" />
+            )}
             {upcoming.map((m) => (
               <div
                 key={m.id}
@@ -614,12 +622,14 @@ function DashboardPage() {
             <p className="mt-1 text-sm text-muted-foreground">By value of deals won</p>
           </CardHeader>
           <CardContent className="space-y-4">
-            {topEmployees.length === 0 && <EmptyList text="No employees yet" />}
+            {topEmployees.length === 0 && (
+              <Empty compact kind="people" title="No team members yet" />
+            )}
             {topEmployees.map((e) => (
               <div key={e.id} className="space-y-1.5">
                 <div className="flex items-center gap-3">
                   <Avatar className="h-9 w-9">
-                    <AvatarFallback className="bg-gradient-primary text-xs font-semibold text-primary-foreground">
+                    <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
                       {initials(e.name)}
                     </AvatarFallback>
                   </Avatar>
@@ -666,9 +676,9 @@ function DashboardPage() {
             </TableHeader>
             <TableBody>
               {recentCustomers.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
-                    No customers yet
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={5}>
+                    <Empty compact kind="customers" title="No customers yet" />
                   </TableCell>
                 </TableRow>
               )}
@@ -699,7 +709,13 @@ function DashboardPage() {
                     </span>
                   </TableCell>
                   <TableCell>
-                    <Button asChild variant="ghost" size="icon" title="View customer">
+                    <Button
+                      asChild
+                      variant="ghost"
+                      size="icon"
+                      title="View customer"
+                      aria-label="View customer"
+                    >
                       <Link to="/customers/$id" params={{ id: c.id }}>
                         <Eye className="h-4 w-4" />
                       </Link>
@@ -716,7 +732,11 @@ function DashboardPage() {
 }
 
 function EmptyChart({ text }: { text: string }) {
-  return <div className="grid h-full place-items-center text-sm text-muted-foreground">{text}</div>;
+  return (
+    <div className="grid h-full place-items-center rounded-lg border border-dashed border-border text-sm text-muted-foreground">
+      {text}
+    </div>
+  );
 }
 
 function EmptyList({ text }: { text: string }) {

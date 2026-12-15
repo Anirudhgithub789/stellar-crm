@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { EmptyState as Empty } from "@/components/app/Illustrations";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -8,7 +9,7 @@ import {
   Building2,
   User,
   CalendarClock,
-  DollarSign,
+  IndianRupee,
   CircleDot,
   Video,
   Pencil,
@@ -16,7 +17,6 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { customerStatuses, type Customer } from "@/data/customers";
@@ -190,13 +190,13 @@ function CustomerDetail() {
   if (state !== "ready" || !customer) {
     return (
       <div className="mx-auto max-w-md py-24 text-center">
-        <h1 className="font-display text-2xl font-bold">
+        <h1 className="font-display text-2xl font-medium">
           {state === "missing" ? "Customer not found" : "Something went wrong"}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {state === "missing" ? "This customer may have been deleted." : error}
         </p>
-        <Button asChild className="mt-6 bg-gradient-primary text-primary-foreground">
+        <Button asChild className="mt-6 bg-primary text-primary-foreground">
           <Link to="/customers">Back to customers</Link>
         </Button>
       </div>
@@ -222,7 +222,7 @@ function CustomerDetail() {
               <Phone className="mr-2 h-4 w-4" /> Call
             </a>
           </Button>
-          <Button asChild size="sm" className="bg-gradient-primary text-primary-foreground">
+          <Button asChild size="sm" className="bg-primary text-primary-foreground">
             <Link to="/customers" search={{ edit: String(customer.id) }}>
               <Pencil className="mr-2 h-4 w-4" /> Edit
             </Link>
@@ -231,41 +231,47 @@ function CustomerDetail() {
       </div>
 
       {/* Profile header */}
-      <Card className="overflow-hidden shadow-soft">
-        <div className="h-28 bg-gradient-primary" />
-        <CardContent className="-mt-14 flex flex-wrap items-end gap-4 sm:flex-nowrap">
-          <Avatar className="h-24 w-24 border-4 border-card shadow-glow">
-            <AvatarFallback className="bg-gradient-primary text-2xl font-bold text-primary-foreground">
+      <Card className="overflow-hidden">
+        <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            <span
+              aria-hidden
+              className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-foreground text-lg font-medium text-background sm:h-16 sm:w-16"
+            >
               {initials(customer.name)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 flex-1 pb-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-                {customer.name}
-              </h1>
-              <span
-                className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusTone[customer.status]}`}
-              >
-                {customer.status}
-              </span>
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <h1 className="min-w-0 break-words font-display text-[22px] font-medium leading-tight tracking-[-0.03em] sm:text-[28px]">
+                  {customer.name}
+                </h1>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusTone[customer.status]}`}
+                >
+                  {customer.status}
+                </span>
+              </div>
+              <p className="mt-1 break-words text-sm text-muted-foreground">
+                {customer.company}
+                <span aria-hidden> · </span>
+                <span className="whitespace-nowrap">
+                  Customer <span className="font-mono">#{customer.id}</span>
+                </span>
+              </p>
             </div>
-            <p className="text-sm text-muted-foreground">
-              {customer.company} · Customer ID <span className="font-mono">{customer.id}</span>
-            </p>
           </div>
-          <div className="grid grid-cols-3 gap-3 pb-2 sm:gap-6">
+          <dl className="grid grid-cols-3 divide-x divide-border rounded-lg border border-border sm:min-w-[300px]">
             {[
               { label: "Deals", value: deals.length },
               { label: "Won", value: deals.filter((d) => d.stage === "Won").length },
               { label: "Meetings", value: meetings.length },
             ].map((s) => (
-              <div key={s.label} className="text-center">
-                <p className="font-display text-xl font-bold">{s.value}</p>
-                <p className="text-xs text-muted-foreground">{s.label}</p>
+              <div key={s.label} className="flex flex-col-reverse px-4 py-3 text-center">
+                <dt className="text-xs text-muted-foreground">{s.label}</dt>
+                <dd className="font-display text-xl font-medium tabular-nums">{s.value}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </CardContent>
       </Card>
 
@@ -369,7 +375,7 @@ function CustomerDetail() {
                       className="flex items-center gap-3 rounded-xl border border-border/60 bg-card p-3 transition-colors hover:bg-muted/40"
                     >
                       <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                        <DollarSign className="h-5 w-5" />
+                        <IndianRupee className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{d.title}</p>
@@ -432,7 +438,8 @@ function CustomerDetail() {
 }
 
 function EmptyState({ text }: { text: string }) {
-  return <p className="py-6 text-center text-sm text-muted-foreground">{text}</p>;
+  const kind = /deal/i.test(text) ? "deals" : /meeting/i.test(text) ? "meetings" : "activity";
+  return <Empty compact kind={kind} title={text} />;
 }
 
 function InfoRow({

@@ -9,7 +9,7 @@ import {
   FileSpreadsheet,
   TrendingUp,
   Percent,
-  DollarSign,
+  IndianRupee,
   Target,
   Users,
 } from "lucide-react";
@@ -423,9 +423,9 @@ function ReportsPage() {
           title="Reports"
           description="Interactive insights across revenue, sales, leads, and team performance."
           actions={
-            <div className="flex gap-2 print:hidden">
+            <div className="flex flex-wrap gap-2 print:hidden">
               <Select value={range} onValueChange={(v) => setRange(v as "monthly" | "yearly")}>
-                <SelectTrigger className="h-9 w-[130px]">
+                <SelectTrigger className="h-9 w-[130px]" aria-label="Report range">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -434,13 +434,9 @@ function ReportsPage() {
                 </SelectContent>
               </Select>
               <Button size="sm" variant="outline" onClick={exportCSV}>
-                <FileSpreadsheet className="mr-2 h-4 w-4" /> Export Excel
+                <FileSpreadsheet className="mr-2 h-4 w-4" /> Export CSV
               </Button>
-              <Button
-                size="sm"
-                onClick={exportPDF}
-                className="bg-gradient-primary text-primary-foreground"
-              >
+              <Button size="sm" onClick={exportPDF} className="bg-primary text-primary-foreground">
                 <FileText className="mr-2 h-4 w-4" /> Export PDF
               </Button>
             </div>
@@ -451,7 +447,7 @@ function ReportsPage() {
           <StatCard
             label={range === "monthly" ? "Won This Year" : "Won (6 years)"}
             value={formatMoney(totals.rev)}
-            icon={DollarSign}
+            icon={IndianRupee}
             tone="primary"
           />
           <StatCard
@@ -470,13 +466,15 @@ function ReportsPage() {
         </div>
 
         <Tabs defaultValue="revenue" className="mt-6">
-          <TabsList className="print:hidden">
-            <TabsTrigger value="revenue">Revenue</TabsTrigger>
-            <TabsTrigger value="sales">Sales</TabsTrigger>
-            <TabsTrigger value="leads">Lead Conversion</TabsTrigger>
-            <TabsTrigger value="customers">Customer Growth</TabsTrigger>
-            <TabsTrigger value="performance">Employee Performance</TabsTrigger>
-          </TabsList>
+          <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 print:hidden">
+            <TabsList className="w-max">
+              <TabsTrigger value="revenue">Revenue</TabsTrigger>
+              <TabsTrigger value="sales">Sales</TabsTrigger>
+              <TabsTrigger value="leads">Lead Conversion</TabsTrigger>
+              <TabsTrigger value="customers">Customer Growth</TabsTrigger>
+              <TabsTrigger value="performance">Employee Performance</TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent
             forceMount
@@ -776,8 +774,8 @@ function ReportsPage() {
         </Tabs>
 
         <p className="mt-6 text-center text-xs text-muted-foreground print:hidden">
-          <Download className="mr-1 inline h-3 w-3" /> Use Export Excel for CSV, Export PDF for
-          print/save.
+          <Download className="mr-1 inline h-3 w-3" /> Use Export CSV for a spreadsheet file, Export
+          PDF for print/save.
         </p>
       </div>
     </>

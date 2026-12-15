@@ -4,16 +4,23 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  Stellar CRM design system (taste-skill deal, software kind):
+  palette "card-pastels" (off-white ground, ink, one magenta action colour),
+  type "onest" (Onest for text and headings, JetBrains Mono for figures), radius soft.
+  Grounds are flat: no gradients, no glows. Hover steps 1px, press sinks 1px.
+*/
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Onest", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: calc(var(--radius) + 6px);
+  --radius-3xl: calc(var(--radius) + 10px);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -52,125 +59,105 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-muted: var(--sidebar-muted);
 
-  --shadow-soft: 0 1px 2px oklch(0.5 0.15 250 / 0.06), 0 4px 16px oklch(0.5 0.15 250 / 0.06);
-  --shadow-glow: 0 10px 40px -10px oklch(0.55 0.22 260 / 0.35);
+  --shadow-soft: 0 1px 2px rgb(10 10 10 / 0.04), 0 1px 1px rgb(10 10 10 / 0.03);
+  --shadow-glow: 0 10px 24px -10px rgb(10 10 10 / 0.1);
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.625rem;
 
-  --background: oklch(0.99 0.005 250);
-  --foreground: oklch(0.20 0.04 260);
+  /* ground, surfaces, ink */
+  --background: #f7f7f5;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --secondary: #ebebe8;
+  --secondary-foreground: #0a0a0a;
+  --muted: #f0f0ed;
+  --muted-foreground: #63635f;
+  --accent: #ebebe8;
+  --accent-foreground: #0a0a0a;
+  --border: #e3e3df;
+  --input: #c9c9c3;
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.20 0.04 260);
+  /* the one action colour */
+  --primary: #d0106f;
+  --primary-foreground: #ffffff;
+  --primary-glow: #e8458c;
+  --ring: #d0106f;
 
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.20 0.04 260);
+  /* states */
+  --destructive: #c4321f;
+  --destructive-foreground: #ffffff;
+  --success: #17794b;
+  --success-foreground: #ffffff;
+  --warning: #a35a00;
+  --warning-foreground: #ffffff;
 
-  --primary: oklch(0.55 0.22 258);
-  --primary-foreground: oklch(0.99 0.005 250);
-  --primary-glow: oklch(0.68 0.19 255);
+  /* charts: no violet */
+  --chart-1: var(--primary);
+  --chart-2: #0d7480;
+  --chart-3: #2b8a57;
+  --chart-4: #c98a1a;
+  --chart-5: #2d6cdf;
 
-  --secondary: oklch(0.96 0.015 250);
-  --secondary-foreground: oklch(0.25 0.05 260);
+  /* sidebar stays ink in both themes */
+  --sidebar: #0b0b0b;
+  --sidebar-foreground: #ededea;
+  --sidebar-muted: #8f8f8a;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1c1c1b;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1f1f1e;
+  --sidebar-ring: var(--primary);
 
-  --muted: oklch(0.965 0.01 250);
-  --muted-foreground: oklch(0.50 0.03 258);
-
-  --accent: oklch(0.94 0.03 255);
-  --accent-foreground: oklch(0.30 0.10 260);
-
-  --destructive: oklch(0.60 0.24 27);
-  --destructive-foreground: oklch(0.99 0 0);
-
-  --success: oklch(0.65 0.17 155);
-  --success-foreground: oklch(0.99 0 0);
-
-  --warning: oklch(0.78 0.16 75);
-  --warning-foreground: oklch(0.25 0.05 60);
-
-  --border: oklch(0.92 0.015 255);
-  --input: oklch(0.94 0.015 255);
-  --ring: oklch(0.55 0.22 258);
-
-  --chart-1: oklch(0.55 0.22 258);
-  --chart-2: oklch(0.68 0.19 200);
-  --chart-3: oklch(0.65 0.17 155);
-  --chart-4: oklch(0.78 0.16 75);
-  --chart-5: oklch(0.62 0.23 320);
-
-  --sidebar: oklch(0.99 0.005 250);
-  --sidebar-foreground: oklch(0.25 0.04 260);
-  --sidebar-primary: oklch(0.55 0.22 258);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.95 0.02 255);
-  --sidebar-accent-foreground: oklch(0.30 0.10 260);
-  --sidebar-border: oklch(0.92 0.015 255);
-  --sidebar-ring: oklch(0.55 0.22 258);
-
-  --gradient-primary: linear-gradient(135deg, oklch(0.55 0.22 258), oklch(0.68 0.19 220));
-  --gradient-surface: linear-gradient(180deg, oklch(1 0 0), oklch(0.98 0.01 250));
-  --gradient-hero: radial-gradient(1200px 600px at 10% 0%, oklch(0.68 0.19 255 / 0.25), transparent 60%),
-                   radial-gradient(800px 400px at 90% 100%, oklch(0.62 0.23 320 / 0.18), transparent 60%);
+  /* kept as names for older markup: all flat now */
+  --gradient-primary: linear-gradient(var(--primary), var(--primary));
+  --gradient-surface: linear-gradient(var(--card), var(--card));
+  --gradient-hero: none;
 }
 
 .dark {
-  --background: oklch(0.16 0.03 260);
-  --foreground: oklch(0.97 0.005 250);
+  --background: #0a0a0a;
+  --foreground: #f4f4f1;
+  --card: #131312;
+  --card-foreground: #f4f4f1;
+  --popover: #161615;
+  --popover-foreground: #f4f4f1;
+  --secondary: #1f1f1e;
+  --secondary-foreground: #f4f4f1;
+  --muted: #1a1a19;
+  --muted-foreground: #a0a09b;
+  --accent: #232322;
+  --accent-foreground: #f4f4f1;
+  --border: #262625;
+  --input: #3a3a38;
 
-  --card: oklch(0.21 0.035 262);
-  --card-foreground: oklch(0.97 0.005 250);
+  --primary: #ec4f94;
+  --primary-foreground: #0a0a0a;
+  --primary-glow: #f27aaf;
+  --ring: #ec4f94;
 
-  --popover: oklch(0.21 0.035 262);
-  --popover-foreground: oklch(0.97 0.005 250);
+  --destructive: #f0624d;
+  --destructive-foreground: #0a0a0a;
+  --success: #3fbf80;
+  --success-foreground: #0a0a0a;
+  --warning: #e8a23a;
+  --warning-foreground: #0a0a0a;
 
-  --primary: oklch(0.70 0.19 255);
-  --primary-foreground: oklch(0.15 0.04 260);
-  --primary-glow: oklch(0.78 0.17 250);
+  --chart-2: #2fb3c2;
+  --chart-3: #4cc084;
+  --chart-4: #e8b04a;
+  --chart-5: #6b9cf2;
 
-  --secondary: oklch(0.25 0.03 262);
-  --secondary-foreground: oklch(0.97 0.005 250);
-
-  --muted: oklch(0.24 0.03 262);
-  --muted-foreground: oklch(0.70 0.02 258);
-
-  --accent: oklch(0.30 0.06 260);
-  --accent-foreground: oklch(0.97 0.005 250);
-
-  --destructive: oklch(0.65 0.22 25);
-  --destructive-foreground: oklch(0.99 0 0);
-
-  --success: oklch(0.70 0.17 155);
-  --success-foreground: oklch(0.12 0.03 260);
-
-  --warning: oklch(0.80 0.16 75);
-  --warning-foreground: oklch(0.20 0.05 60);
-
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.70 0.19 255);
-
-  --chart-1: oklch(0.70 0.19 255);
-  --chart-2: oklch(0.75 0.17 200);
-  --chart-3: oklch(0.72 0.17 155);
-  --chart-4: oklch(0.80 0.16 75);
-  --chart-5: oklch(0.70 0.22 320);
-
-  --sidebar: oklch(0.19 0.035 262);
-  --sidebar-foreground: oklch(0.95 0.005 250);
-  --sidebar-primary: oklch(0.70 0.19 255);
-  --sidebar-primary-foreground: oklch(0.15 0.04 260);
-  --sidebar-accent: oklch(0.28 0.05 262);
-  --sidebar-accent-foreground: oklch(0.97 0.005 250);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.70 0.19 255);
-
-  --gradient-primary: linear-gradient(135deg, oklch(0.60 0.22 258), oklch(0.72 0.19 220));
-  --gradient-surface: linear-gradient(180deg, oklch(0.21 0.035 262), oklch(0.18 0.03 262));
-  --gradient-hero: radial-gradient(1200px 600px at 10% 0%, oklch(0.55 0.22 258 / 0.35), transparent 60%),
-                   radial-gradient(800px 400px at 90% 100%, oklch(0.55 0.22 320 / 0.25), transparent 60%);
+  --sidebar: #050505;
+  --sidebar-border: #1a1a19;
+  --sidebar-primary-foreground: #0a0a0a;
 }
 
 @utility bg-gradient-primary {
@@ -189,10 +176,8 @@
   box-shadow: var(--shadow-glow);
 }
 @utility glass {
-  background-color: color-mix(in oklab, var(--card) 65%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+  background-color: var(--card);
+  border: 1px solid var(--border);
 }
 
 @layer base {
@@ -200,19 +185,103 @@
     border-color: var(--color-border);
   }
 
-  html, body {
+  html,
+  body {
     font-family: var(--font-sans);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  a,
+  button,
+  [role="button"],
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
   }
 
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  h1 {
+    letter-spacing: -0.035em;
+  }
+
+  /* figures line up in columns */
+  table,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* one focus look everywhere: a 2px ring in the action colour, 2px off the control */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
+  }
+
+  /* hover and press layer: buttons step up 1px and sink 1px on press (fine pointer only) */
+  @media (hover: hover) and (pointer: fine) {
+    [data-slot="button"]:not(:disabled):hover {
+      transform: translateY(-1px);
+    }
+    .m-lift:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-glow);
+    }
+  }
+  [data-slot="button"] {
+    transition:
+      background-color 150ms,
+      color 150ms,
+      border-color 150ms,
+      transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-slot="button"]:not(:disabled):active {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: 90ms;
+  }
+  .m-lift {
+    transition:
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms,
+      border-color 180ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+      scroll-behavior: auto !important;
+    }
+    [data-slot="button"]:not(:disabled):hover,
+    [data-slot="button"]:not(:disabled):active,
+    .m-lift:hover {
+      transform: none;
+    }
   }
 }
 
@@ -222,36 +291,52 @@ html[data-density="compact"] {
   font-size: 87.5%;
 }
 
-/* Accent colours. Blue is the default defined above. */
-html[data-accent="violet"] {
-  --primary: oklch(0.56 0.24 290);
-  --ring: oklch(0.56 0.24 290);
-  --chart-1: oklch(0.56 0.24 290);
-  --sidebar-primary: oklch(0.56 0.24 290);
-  --sidebar-ring: oklch(0.56 0.24 290);
-  --gradient-primary: linear-gradient(135deg, oklch(0.55 0.24 290), oklch(0.66 0.2 310));
+/* Accent colours. Magenta is the default defined above. Each keeps 4.5:1 for text. */
+html[data-accent="blue"] {
+  --primary: #2453c9;
+  --ring: #2453c9;
+  --primary-glow: #4a76e0;
+}
+html.dark[data-accent="blue"] {
+  --primary: #7aa2f5;
+  --ring: #7aa2f5;
+}
+html[data-accent="teal"] {
+  --primary: #0b6c77;
+  --ring: #0b6c77;
+  --primary-glow: #1a8e9b;
+}
+html.dark[data-accent="teal"] {
+  --primary: #3cc3d2;
+  --ring: #3cc3d2;
 }
 html[data-accent="emerald"] {
-  --primary: oklch(0.56 0.15 158);
-  --ring: oklch(0.56 0.15 158);
-  --chart-1: oklch(0.56 0.15 158);
-  --sidebar-primary: oklch(0.56 0.15 158);
-  --sidebar-ring: oklch(0.56 0.15 158);
-  --gradient-primary: linear-gradient(135deg, oklch(0.54 0.15 155), oklch(0.66 0.14 172));
+  --primary: #17794b;
+  --ring: #17794b;
+  --primary-glow: #2b9a65;
 }
-html[data-accent="rose"] {
-  --primary: oklch(0.58 0.22 18);
-  --ring: oklch(0.58 0.22 18);
-  --chart-1: oklch(0.58 0.22 18);
-  --sidebar-primary: oklch(0.58 0.22 18);
-  --sidebar-ring: oklch(0.58 0.22 18);
-  --gradient-primary: linear-gradient(135deg, oklch(0.57 0.22 18), oklch(0.68 0.17 35));
+html.dark[data-accent="emerald"] {
+  --primary: #4cc084;
+  --ring: #4cc084;
 }
 html[data-accent="amber"] {
-  --primary: oklch(0.66 0.17 62);
-  --ring: oklch(0.66 0.17 62);
-  --chart-1: oklch(0.66 0.17 62);
-  --sidebar-primary: oklch(0.66 0.17 62);
-  --sidebar-ring: oklch(0.66 0.17 62);
-  --gradient-primary: linear-gradient(135deg, oklch(0.64 0.17 58), oklch(0.74 0.15 80));
+  --primary: #a35a00;
+  --ring: #a35a00;
+  --primary-glow: #c47512;
+}
+html.dark[data-accent="amber"] {
+  --primary: #eaa646;
+  --ring: #eaa646;
+}
+
+/* Card actions: always shown on touch screens; on mouse devices they appear on hover or focus. */
+@media (hover: hover) and (pointer: fine) {
+  .hover-reveal {
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+  .group:hover .hover-reveal,
+  .group:focus-within .hover-reveal {
+    opacity: 1;
+  }
 }

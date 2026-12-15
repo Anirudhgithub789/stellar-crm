@@ -68,7 +68,11 @@ function RegisterPage() {
         <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           id={id}
+          name={id}
           type={type}
+          aria-invalid={!!errors[id] || undefined}
+          aria-describedby={errors[id] ? `${id}-error` : undefined}
+          spellCheck={type === "email" ? false : undefined}
           autoComplete={autoComplete}
           placeholder={placeholder}
           value={form[id]}
@@ -76,13 +80,17 @@ function RegisterPage() {
           className="h-11 pl-10"
         />
       </div>
-      {errors[id] && <p className="text-xs text-destructive">{errors[id]}</p>}
+      {errors[id] && (
+        <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+          {errors[id]}
+        </p>
+      )}
     </div>
   );
 
   return (
     <div>
-      <h1 className="font-display text-3xl font-bold tracking-tight">Create your account</h1>
+      <h1 className="font-display text-3xl font-medium tracking-tight">Create your account</h1>
       <p className="mt-2 text-sm text-muted-foreground">Join your team&apos;s CRM workspace.</p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-5" noValidate>
@@ -95,7 +103,7 @@ function RegisterPage() {
         <Button
           type="submit"
           disabled={loading}
-          className="h-11 w-full bg-gradient-primary text-primary-foreground shadow-soft hover:opacity-95"
+          className="h-11 w-full bg-primary text-primary-foreground shadow-soft"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create account"}
         </Button>

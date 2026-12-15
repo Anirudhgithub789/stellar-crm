@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Eye, EyeOff, Loader2, Mail, Lock, Sparkles } from "lucide-react";
+import { Eye, EyeOff, Loader2, Mail, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,14 +49,7 @@ function LoginPage() {
 
   return (
     <div>
-      <div className="mb-8 flex items-center gap-2 lg:hidden">
-        <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-primary text-primary-foreground shadow-glow">
-          <Sparkles className="h-5 w-5" />
-        </div>
-        <span className="font-display text-lg font-bold">PulseCRM</span>
-      </div>
-
-      <h1 className="font-display text-3xl font-bold tracking-tight">Welcome back</h1>
+      <h1 className="font-display text-3xl font-medium tracking-[-0.035em]">Sign in to PulseCRM</h1>
       <p className="mt-2 text-sm text-muted-foreground">Sign in to continue to your dashboard.</p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-5" noValidate>
@@ -66,6 +59,10 @@ function LoginPage() {
             <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id="email"
+              name="email"
+              aria-invalid={!!errors.email || undefined}
+              aria-describedby={errors.email ? "email-error" : undefined}
+              spellCheck={false}
               type="email"
               autoComplete="email"
               placeholder="you@company.com"
@@ -74,7 +71,11 @@ function LoginPage() {
               className="h-11 pl-10"
             />
           </div>
-          {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
+          {errors.email && (
+            <p id="email-error" role="alert" className="text-xs text-destructive">
+              {errors.email}
+            </p>
+          )}
         </div>
 
         <div className="space-y-2">
@@ -88,6 +89,9 @@ function LoginPage() {
             <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id="password"
+              name="password"
+              aria-invalid={!!errors.password || undefined}
+              aria-describedby={errors.password ? "password-error" : undefined}
               type={show ? "text" : "password"}
               autoComplete="current-password"
               placeholder="••••••••"
@@ -98,24 +102,40 @@ function LoginPage() {
             <button
               type="button"
               onClick={() => setShow((s) => !s)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              className="absolute right-0.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:text-foreground"
               aria-label={show ? "Hide password" : "Show password"}
+              aria-pressed={show}
             >
               {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
-          {errors.password && <p className="text-xs text-destructive">{errors.password}</p>}
+          {errors.password && (
+            <p id="password-error" role="alert" className="text-xs text-destructive">
+              {errors.password}
+            </p>
+          )}
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-          <Checkbox checked={remember} onCheckedChange={(v) => setRemember(!!v)} />
-          Remember me for 30 days
-        </label>
+        <div className="flex min-h-11 items-center gap-2.5">
+          <Checkbox
+            id="remember"
+            aria-labelledby="remember-label"
+            checked={remember}
+            onCheckedChange={(v) => setRemember(!!v)}
+          />
+          <label
+            id="remember-label"
+            htmlFor="remember"
+            className="cursor-pointer text-sm text-muted-foreground"
+          >
+            Remember me for 30 days
+          </label>
+        </div>
 
         <Button
           type="submit"
           disabled={loading}
-          className="h-11 w-full bg-gradient-primary text-primary-foreground shadow-soft hover:opacity-95"
+          className="h-11 w-full bg-primary text-primary-foreground shadow-soft"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign in"}
         </Button>

@@ -67,10 +67,10 @@ function ResetPage() {
 
   return (
     <div>
-      <div className="mb-6 grid h-12 w-12 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground shadow-glow">
+      <div className="mb-6 grid h-12 w-12 place-items-center rounded-2xl bg-primary text-primary-foreground">
         <KeyRound className="h-6 w-6" />
       </div>
-      <h1 className="font-display text-3xl font-bold tracking-tight">Set a new password</h1>
+      <h1 className="font-display text-3xl font-medium tracking-tight">Set a new password</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Choose a strong password you haven&apos;t used before.
       </p>
@@ -82,6 +82,10 @@ function ResetPage() {
             <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id="password"
+              name="password"
+              aria-invalid={!!errors.password || undefined}
+              aria-describedby={errors.password ? "password-error" : undefined}
+              autoComplete="new-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -89,7 +93,11 @@ function ResetPage() {
               placeholder="At least 8 characters"
             />
           </div>
-          {errors.password && <p className="text-xs text-destructive">{errors.password}</p>}
+          {errors.password && (
+            <p id="password-error" role="alert" className="text-xs text-destructive">
+              {errors.password}
+            </p>
+          )}
         </div>
 
         <div className="space-y-2">
@@ -98,6 +106,10 @@ function ResetPage() {
             <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id="confirm"
+              name="confirm"
+              aria-invalid={!!errors.confirm || undefined}
+              aria-describedby={errors.confirm ? "confirm-error" : undefined}
+              autoComplete="new-password"
               type="password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
@@ -105,13 +117,17 @@ function ResetPage() {
               placeholder="Repeat password"
             />
           </div>
-          {errors.confirm && <p className="text-xs text-destructive">{errors.confirm}</p>}
+          {errors.confirm && (
+            <p id="confirm-error" role="alert" className="text-xs text-destructive">
+              {errors.confirm}
+            </p>
+          )}
         </div>
 
         <Button
           type="submit"
           disabled={loading}
-          className="h-11 w-full bg-gradient-primary text-primary-foreground shadow-soft"
+          className="h-11 w-full bg-primary text-primary-foreground shadow-soft"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Reset password"}
         </Button>

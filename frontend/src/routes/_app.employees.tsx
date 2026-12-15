@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { EmptyState as Empty } from "@/components/app/Illustrations";
 import { useEffect, useMemo, useState } from "react";
 import { employeesService, dealsService, leadsService } from "@/services/crm";
 import { apiError } from "@/services/api";
@@ -14,7 +15,7 @@ import {
   Trash2,
   TrendingUp,
   Target,
-  DollarSign,
+  IndianRupee,
   Users as UsersIcon,
   Calendar,
 } from "lucide-react";
@@ -226,11 +227,7 @@ function EmployeesPage() {
         description="Your revenue team and how each member is performing."
         actions={
           canManage ? (
-            <Button
-              size="sm"
-              onClick={openAdd}
-              className="bg-gradient-primary text-primary-foreground"
-            >
+            <Button size="sm" onClick={openAdd} className="bg-primary text-primary-foreground">
               <Plus className="mr-2 h-4 w-4" /> Add Member
             </Button>
           ) : undefined
@@ -249,7 +246,7 @@ function EmployeesPage() {
         <StatCard
           label="Monthly Revenue"
           value={formatMoney(totalRevenue)}
-          icon={DollarSign}
+          icon={IndianRupee}
           tone="warning"
         />
       </div>
@@ -258,14 +255,15 @@ function EmployeesPage() {
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
+            aria-label="Search team"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search team..."
+            placeholder="Search team…"
             className="h-10 pl-10"
           />
         </div>
         <Select value={deptFilter} onValueChange={setDeptFilter}>
-          <SelectTrigger className="h-10 w-[170px]">
+          <SelectTrigger aria-label="Filter by department" className="h-10 w-[170px]">
             <SelectValue placeholder="Department" />
           </SelectTrigger>
           <SelectContent>
@@ -283,13 +281,13 @@ function EmployeesPage() {
         {filtered.map((e) => (
           <Card
             key={e.id}
-            className="group overflow-hidden shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-glow"
+            className="group overflow-hidden shadow-soft transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-glow"
           >
-            <div className="h-16 bg-gradient-primary" />
+            <div className="h-16 bg-primary" />
             <CardContent className="-mt-10 p-6 text-center">
               <div className="relative mx-auto w-fit">
                 <Avatar className="h-20 w-20 border-4 border-background shadow-soft">
-                  <AvatarFallback className="bg-gradient-primary text-lg font-bold text-primary-foreground">
+                  <AvatarFallback className="bg-primary text-lg font-bold text-primary-foreground">
                     {initials(e.name)}
                   </AvatarFallback>
                 </Avatar>
@@ -298,7 +296,7 @@ function EmployeesPage() {
                   title={e.active ? "Active" : "Inactive"}
                 />
               </div>
-              <h3 className="mt-3 font-display text-lg font-bold">{e.name}</h3>
+              <h3 className="mt-3 font-display text-lg font-medium">{e.name}</h3>
               <p className="text-sm text-muted-foreground">{e.role}</p>
               <div className="mt-2 flex justify-center gap-2">
                 <Badge variant="secondary">{e.department}</Badge>
@@ -335,12 +333,24 @@ function EmployeesPage() {
                     <Pencil className="h-4 w-4" />
                   </Button>
                 )}
-                <Button asChild variant="outline" size="icon" title="Email">
+                <Button
+                  asChild
+                  variant="outline"
+                  size="icon"
+                  title="Email"
+                  aria-label={`Email ${e.name}`}
+                >
                   <a href={`mailto:${e.email}`}>
                     <Mail className="h-4 w-4" />
                   </a>
                 </Button>
-                <Button asChild variant="outline" size="icon" title="Call">
+                <Button
+                  asChild
+                  variant="outline"
+                  size="icon"
+                  title="Call"
+                  aria-label={`Call ${e.name}`}
+                >
                   <a href={`tel:${e.phone.replace(/\s/g, "")}`}>
                     <Phone className="h-4 w-4" />
                   </a>
@@ -363,8 +373,12 @@ function EmployeesPage() {
         ))}
         {filtered.length === 0 && (
           <Card className="col-span-full">
-            <CardContent className="p-10 text-center text-sm text-muted-foreground">
-              No employees match your filters.
+            <CardContent className="p-0">
+              <Empty
+                kind="people"
+                title="No team members match"
+                description="Try a different search or clear the filters."
+              />
             </CardContent>
           </Card>
         )}
@@ -407,12 +421,12 @@ function EmployeesPage() {
           <div className="space-y-4">
             <div className="flex items-center gap-4 rounded-xl border border-border/60 bg-muted/30 p-4">
               <Avatar className="h-16 w-16">
-                <AvatarFallback className="bg-gradient-primary text-primary-foreground">
+                <AvatarFallback className="bg-primary text-primary-foreground">
                   {initials(viewing.name)}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <p className="font-display text-lg font-bold">{viewing.name}</p>
+                <p className="font-display text-lg font-medium">{viewing.name}</p>
                 <p className="text-sm text-muted-foreground">
                   {viewing.role} · {viewing.department}
                 </p>
@@ -474,7 +488,7 @@ function EmployeesPage() {
               )}
               <Button
                 onClick={() => setViewing(null)}
-                className="bg-gradient-primary text-primary-foreground"
+                className="bg-primary text-primary-foreground"
               >
                 Close
               </Button>
@@ -512,7 +526,7 @@ function MiniStat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="rounded-lg bg-muted/40 p-2">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-display text-sm font-bold">{value}</p>
+      <p className="font-display text-sm font-medium">{value}</p>
     </div>
   );
 }
@@ -529,7 +543,7 @@ function MetricCard({
   return (
     <div className="rounded-lg border border-border/60 bg-card p-3">
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 font-display text-xl font-bold">{value}</p>
+      <p className="mt-1 font-display text-xl font-medium">{value}</p>
       {typeof progress === "number" && <Progress value={progress} className="mt-2 h-1.5" />}
     </div>
   );
@@ -566,29 +580,44 @@ function EmployeeFormModal({
     <Modal open={open} onClose={onClose} title={title} description={description} size="lg">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <Label>Full name *</Label>
-          <Input value={form.name} onChange={(e) => set("name", e.target.value)} />
+          <Label htmlFor="employ-full-name">Full name *</Label>
+          <Input
+            id="employ-full-name"
+            value={form.name}
+            onChange={(e) => set("name", e.target.value)}
+          />
         </div>
         <div>
-          <Label>Job title</Label>
+          <Label htmlFor="employ-job-title">Job title</Label>
           <Input
+            id="employ-job-title"
             value={form.role}
             onChange={(e) => set("role", e.target.value)}
             placeholder="e.g. Account Executive"
           />
         </div>
         <div>
-          <Label>Email *</Label>
-          <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} />
+          <Label htmlFor="employ-email">Email *</Label>
+          <Input
+            id="employ-email"
+            type="email"
+            value={form.email}
+            onChange={(e) => set("email", e.target.value)}
+          />
         </div>
         <div>
-          <Label>Phone *</Label>
-          <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} />
+          <Label htmlFor="employ-phone">Phone *</Label>
+          <Input
+            id="employ-phone"
+            value={form.phone}
+            onChange={(e) => set("phone", e.target.value)}
+          />
         </div>
         {title === "Add Team Member" && (
           <div>
-            <Label>Password *</Label>
+            <Label htmlFor="employ-password">Password *</Label>
             <Input
+              id="employ-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -602,7 +631,7 @@ function EmployeeFormModal({
             value={form.department}
             onValueChange={(v) => set("department", v as Employee["department"])}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Department">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -617,7 +646,7 @@ function EmployeeFormModal({
         <div>
           <Label>Access level</Label>
           <Select value={form.accessRole} onValueChange={(v) => set("accessRole", v as AccessRole)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Access level">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -639,7 +668,7 @@ function EmployeeFormModal({
             value={form.active ? "active" : "inactive"}
             onValueChange={(v) => set("active", v === "active")}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Status">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -653,7 +682,7 @@ function EmployeeFormModal({
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={onSubmit} className="bg-gradient-primary text-primary-foreground">
+        <Button onClick={onSubmit} className="bg-primary text-primary-foreground">
           {submitLabel}
         </Button>
       </div>

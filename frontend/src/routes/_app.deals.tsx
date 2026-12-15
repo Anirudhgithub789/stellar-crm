@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { EmptyState as Empty } from "@/components/app/Illustrations";
 import { useAuth } from "@/context/AuthContext";
 import { useEffect, useMemo, useState } from "react";
 import { dealsService } from "@/services/crm";
@@ -14,7 +15,7 @@ import {
   TrendingUp,
   ArrowUpDown,
   Calendar,
-  DollarSign,
+  IndianRupee,
   User,
   Building2,
 } from "lucide-react";
@@ -227,11 +228,7 @@ function DealsPage() {
         title="Deals"
         description="Every open opportunity, at your fingertips."
         actions={
-          <Button
-            size="sm"
-            onClick={openAdd}
-            className="bg-gradient-primary text-primary-foreground"
-          >
+          <Button size="sm" onClick={openAdd} className="bg-primary text-primary-foreground">
             <Plus className="mr-2 h-4 w-4" /> New Deal
           </Button>
         }
@@ -241,7 +238,7 @@ function DealsPage() {
         <StatCard
           label="Open Pipeline"
           value={formatMoney(totalPipeline)}
-          icon={DollarSign}
+          icon={IndianRupee}
           tone="primary"
         />
         <StatCard
@@ -259,14 +256,15 @@ function DealsPage() {
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
+            aria-label="Search deals, customers, owners"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search deals, customers, owners..."
+            placeholder="Search deals, customers, owners…"
             className="h-10 pl-10"
           />
         </div>
         <Select value={stageFilter} onValueChange={setStageFilter}>
-          <SelectTrigger className="h-10 w-[160px]">
+          <SelectTrigger aria-label="Filter by stage" className="h-10 w-[160px]">
             <SelectValue placeholder="Stage" />
           </SelectTrigger>
           <SelectContent>
@@ -279,7 +277,7 @@ function DealsPage() {
           </SelectContent>
         </Select>
         <Select value={ownerFilter} onValueChange={setOwnerFilter}>
-          <SelectTrigger className="h-10 w-[170px]">
+          <SelectTrigger aria-label="Filter by owner" className="h-10 w-[170px]">
             <SelectValue placeholder="Owner" />
           </SelectTrigger>
           <SelectContent>
@@ -302,7 +300,8 @@ function DealsPage() {
                   <TableHead>
                     <button
                       onClick={() => toggleSort("name")}
-                      className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide"
+                      type="button"
+                      className="-my-2 inline-flex min-h-10 items-center gap-1 rounded uppercase hover:text-foreground"
                     >
                       Deal <ArrowUpDown className="h-3 w-3" />
                     </button>
@@ -311,15 +310,17 @@ function DealsPage() {
                   <TableHead>
                     <button
                       onClick={() => toggleSort("amount")}
-                      className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide"
+                      type="button"
+                      className="-my-2 inline-flex min-h-10 items-center gap-1 rounded uppercase hover:text-foreground"
                     >
                       Amount <ArrowUpDown className="h-3 w-3" />
                     </button>
                   </TableHead>
-                  <TableHead>
+                  <TableHead className="hidden xl:table-cell">
                     <button
                       onClick={() => toggleSort("probability")}
-                      className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide"
+                      type="button"
+                      className="-my-2 inline-flex min-h-10 items-center gap-1 rounded uppercase hover:text-foreground"
                     >
                       Probability <ArrowUpDown className="h-3 w-3" />
                     </button>
@@ -327,7 +328,8 @@ function DealsPage() {
                   <TableHead className="hidden md:table-cell">
                     <button
                       onClick={() => toggleSort("closeDate")}
-                      className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide"
+                      type="button"
+                      className="-my-2 inline-flex min-h-10 items-center gap-1 rounded uppercase hover:text-foreground"
                     >
                       Close Date <ArrowUpDown className="h-3 w-3" />
                     </button>
@@ -349,10 +351,10 @@ function DealsPage() {
                       <p>{d.customer || "—"}</p>
                       {d.company && <p className="text-xs text-muted-foreground">{d.company}</p>}
                     </TableCell>
-                    <TableCell className="font-display font-semibold">
+                    <TableCell className="font-display font-medium">
                       {formatMoney(d.amount)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden xl:table-cell">
                       <div className="flex items-center gap-2">
                         <Progress value={d.probability} className="h-1.5 w-20" />
                         <span className="text-xs font-semibold text-muted-foreground">
@@ -402,12 +404,13 @@ function DealsPage() {
                   </TableRow>
                 ))}
                 {filtered.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={7}
-                      className="py-10 text-center text-sm text-muted-foreground"
-                    >
-                      No deals match your filters.
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={7}>
+                      <Empty
+                        kind="deals"
+                        title="No deals match"
+                        description="Try a different search, or clear the stage and owner filters."
+                      />
                     </TableCell>
                   </TableRow>
                 )}
@@ -460,7 +463,9 @@ function DealsPage() {
             </div>
             <div className="rounded-xl border border-border/60 bg-muted/30 p-4">
               <p className="text-xs font-medium uppercase text-muted-foreground">Value</p>
-              <p className="mt-1 font-display text-3xl font-bold">{formatMoney(viewing.amount)}</p>
+              <p className="mt-1 font-display text-3xl font-medium">
+                {formatMoney(viewing.amount)}
+              </p>
               <div className="mt-3">
                 <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
                   <span>Probability</span>
@@ -498,7 +503,7 @@ function DealsPage() {
               </Button>
               <Button
                 onClick={() => setViewing(null)}
-                className="bg-gradient-primary text-primary-foreground"
+                className="bg-primary text-primary-foreground"
               >
                 Close
               </Button>
@@ -570,8 +575,9 @@ function DealFormModal({
     <Modal open={open} onClose={onClose} title={title} description={description} size="lg">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Label>Deal name *</Label>
+          <Label htmlFor="deals-deal-name">Deal name *</Label>
           <Input
+            id="deals-deal-name"
             value={form.name}
             onChange={(e) => set("name", e.target.value)}
             placeholder="e.g. Northwind — Annual Contract"
@@ -580,7 +586,7 @@ function DealFormModal({
         <div>
           <Label>Customer *</Label>
           <Select value={form.customerId} onValueChange={(v) => set("customerId", v)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Customer">
               <SelectValue
                 placeholder={customers.length ? "Choose a customer" : "Add a customer first"}
               />
@@ -597,7 +603,7 @@ function DealFormModal({
         <div>
           <Label>Owner *</Label>
           <Select value={form.ownerId} onValueChange={(v) => set("ownerId", v)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Owner">
               <SelectValue placeholder="Choose an owner" />
             </SelectTrigger>
             <SelectContent>
@@ -610,8 +616,9 @@ function DealFormModal({
           </Select>
         </div>
         <div>
-          <Label>Amount (₹)</Label>
+          <Label htmlFor="deals-amount">Amount (₹)</Label>
           <Input
+            id="deals-amount"
             type="number"
             min={0}
             value={form.amount}
@@ -619,8 +626,9 @@ function DealFormModal({
           />
         </div>
         <div>
-          <Label>Probability (%)</Label>
+          <Label htmlFor="deals-probability">Probability (%)</Label>
           <Input
+            id="deals-probability"
             type="number"
             min={0}
             max={100}
@@ -631,8 +639,9 @@ function DealFormModal({
           />
         </div>
         <div>
-          <Label>Expected close date *</Label>
+          <Label htmlFor="deals-expected-close-date">Expected close date *</Label>
           <Input
+            id="deals-expected-close-date"
             type="date"
             value={form.closeDate}
             onChange={(e) => set("closeDate", e.target.value)}
@@ -641,7 +650,7 @@ function DealFormModal({
         <div>
           <Label>Stage</Label>
           <Select value={form.stage} onValueChange={(v) => set("stage", v as DealStage)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Stage">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -658,7 +667,7 @@ function DealFormModal({
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={onSubmit} className="bg-gradient-primary text-primary-foreground">
+        <Button onClick={onSubmit} className="bg-primary text-primary-foreground">
           {submitLabel}
         </Button>
       </div>

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { EmptyState as Empty } from "@/components/app/Illustrations";
 import { useEffect, useMemo, useState } from "react";
 import { leadsService } from "@/services/crm";
 import { apiError } from "@/services/api";
@@ -268,35 +269,34 @@ function LeadsPage() {
         description="Track and move leads through your pipeline."
         actions={
           <>
-            <div className="flex overflow-hidden rounded-md border border-border">
-              <Button
-                variant={view === "kanban" ? "default" : "ghost"}
-                size="sm"
-                className={cn(
-                  "rounded-none",
-                  view === "kanban" && "bg-gradient-primary text-primary-foreground",
-                )}
-                onClick={() => setView("kanban")}
-              >
-                <LayoutGrid className="mr-1.5 h-4 w-4" /> Kanban
-              </Button>
-              <Button
-                variant={view === "table" ? "default" : "ghost"}
-                size="sm"
-                className={cn(
-                  "rounded-none",
-                  view === "table" && "bg-gradient-primary text-primary-foreground",
-                )}
-                onClick={() => setView("table")}
-              >
-                <TableIcon className="mr-1.5 h-4 w-4" /> Table
-              </Button>
-            </div>
-            <Button
-              size="sm"
-              onClick={openAdd}
-              className="bg-gradient-primary text-primary-foreground"
+            <div
+              role="group"
+              aria-label="Board view"
+              className="flex rounded-md border border-border bg-muted p-0.5"
             >
+              {(
+                [
+                  ["kanban", "Kanban", LayoutGrid],
+                  ["table", "Table", TableIcon],
+                ] as const
+              ).map(([key, label, Icon]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={view === key}
+                  onClick={() => setView(key)}
+                  className={cn(
+                    "inline-flex h-8 items-center gap-1.5 rounded-[6px] px-3 text-xs font-medium transition-colors",
+                    view === key
+                      ? "bg-card text-foreground shadow-soft"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Icon className="h-4 w-4" /> {label}
+                </button>
+              ))}
+            </div>
+            <Button size="sm" onClick={openAdd} className="bg-primary text-primary-foreground">
               <Plus className="mr-2 h-4 w-4" /> Add Lead
             </Button>
           </>
@@ -308,14 +308,15 @@ function LeadsPage() {
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
+            aria-label="Search leads"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search leads by name, company, email..."
+            placeholder="Search leads by name, company, email…"
             className="h-10 pl-10"
           />
         </div>
         <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-          <SelectTrigger className="h-10 w-[160px]">
+          <SelectTrigger aria-label="Filter by priority" className="h-10 w-[160px]">
             <SelectValue placeholder="Priority" />
           </SelectTrigger>
           <SelectContent>
@@ -330,7 +331,7 @@ function LeadsPage() {
       </div>
 
       {view === "kanban" ? (
-        <div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-1 gap-4 sm:-mx-8 sm:flex sm:snap-x sm:overflow-x-auto sm:px-8 sm:pb-3">
           {leadStatuses.map((status) => {
             const items = grouped[status];
             return (
@@ -343,7 +344,7 @@ function LeadsPage() {
                 onDragLeave={() => setDragOver((s) => (s === status ? null : s))}
                 onDrop={() => onDrop(status)}
                 className={cn(
-                  "flex min-h-[240px] flex-col rounded-2xl border border-border/60 bg-card/60 p-3 transition-colors",
+                  "flex min-h-[240px] flex-col rounded-xl border border-border bg-muted/50 p-3 transition-colors sm:w-[264px] sm:shrink-0 sm:snap-start",
                   dragOver === status && "border-primary bg-primary/5",
                 )}
               >
@@ -367,13 +368,13 @@ function LeadsPage() {
                       onDragStart={() => setDragging(l.id)}
                       onDragEnd={() => setDragging(null)}
                       className={cn(
-                        "group cursor-grab rounded-xl border border-border/60 bg-card p-3 shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-glow active:cursor-grabbing",
+                        "group cursor-grab rounded-xl border border-border/60 bg-card p-3 shadow-soft transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-glow active:cursor-grabbing",
                         dragging === l.id && "opacity-40",
                       )}
                     >
                       <div className="flex items-start gap-2">
                         <Avatar className="h-8 w-8">
-                          <AvatarFallback className="bg-gradient-primary text-[10px] font-semibold text-primary-foreground">
+                          <AvatarFallback className="bg-primary text-[10px] font-semibold text-primary-foreground">
                             {l.name
                               .split(" ")
                               .map((s) => s[0])
@@ -395,25 +396,25 @@ function LeadsPage() {
                         <span className="text-xs font-semibold text-primary">
                           {formatMoney(l.value)}
                         </span>{" "}
-                        <div className="flex gap-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
+                        <div className="flex gap-1 text-muted-foreground hover-reveal">
                           <button
                             aria-label="View"
                             onClick={() => setViewing(l)}
-                            className="rounded p-1 hover:bg-muted"
+                            className="grid h-9 w-9 place-items-center rounded-md hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
                           >
                             <Eye className="h-3.5 w-3.5" />
                           </button>
                           <button
                             aria-label="Edit"
                             onClick={() => openEdit(l)}
-                            className="rounded p-1 hover:bg-muted"
+                            className="grid h-9 w-9 place-items-center rounded-md hover:bg-muted hover:text-foreground sm:h-8 sm:w-8"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
                           <button
                             aria-label="Delete"
                             onClick={() => setDeleting(l)}
-                            className="rounded p-1 text-destructive hover:bg-destructive/10"
+                            className="grid h-9 w-9 place-items-center rounded-md text-destructive hover:bg-destructive/10 sm:h-8 sm:w-8"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -433,27 +434,34 @@ function LeadsPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide">
-                        Lead <ArrowUpDown className="h-3 w-3" />
-                      </span>
-                    </TableHead>
+                    <TableHead>Lead</TableHead>
                     <TableHead>Company</TableHead>
                     <TableHead className="hidden md:table-cell">Source</TableHead>
                     <TableHead>Priority</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="hidden lg:table-cell">Owner</TableHead>
-                    <TableHead className="hidden lg:table-cell">Contact</TableHead>
+                    <TableHead className="hidden xl:table-cell">Owner</TableHead>
+                    <TableHead className="hidden xl:table-cell">Contact</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  {filtered.length === 0 && (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={8}>
+                        <Empty
+                          kind="leads"
+                          title="No leads match"
+                          description="Try a different search or clear the filters."
+                        />
+                      </TableCell>
+                    </TableRow>
+                  )}
                   {filtered.map((l) => (
                     <TableRow key={l.id} className="hover:bg-muted/40">
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
-                            <AvatarFallback className="bg-gradient-primary text-xs font-semibold text-primary-foreground">
+                            <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
                               {l.name
                                 .split(" ")
                                 .map((s) => s[0])
@@ -486,10 +494,10 @@ function LeadsPage() {
                           {l.status}
                         </span>
                       </TableCell>
-                      <TableCell className="hidden lg:table-cell">
+                      <TableCell className="hidden xl:table-cell">
                         <Badge variant="secondary">{l.assignedTo}</Badge>
                       </TableCell>
-                      <TableCell className="hidden lg:table-cell">
+                      <TableCell className="hidden xl:table-cell">
                         <div className="text-xs text-muted-foreground">
                           <p className="flex items-center gap-1">
                             <Mail className="h-3 w-3" /> {l.email}
@@ -611,7 +619,7 @@ function LeadsPage() {
               </Button>
               <Button
                 onClick={() => setViewing(null)}
-                className="bg-gradient-primary text-primary-foreground"
+                className="bg-primary text-primary-foreground"
               >
                 Close
               </Button>
@@ -697,25 +705,42 @@ function LeadFormModal({
         className="grid grid-cols-1 gap-4 sm:grid-cols-2"
       >
         <div className="space-y-1.5">
-          <Label>Lead name *</Label>
-          <Input value={form.name} onChange={(e) => set("name", e.target.value)} />
+          <Label htmlFor="leads-lead-name">Lead name *</Label>
+          <Input
+            id="leads-lead-name"
+            value={form.name}
+            onChange={(e) => set("name", e.target.value)}
+          />
         </div>
         <div className="space-y-1.5">
-          <Label>Company *</Label>
-          <Input value={form.company} onChange={(e) => set("company", e.target.value)} />
+          <Label htmlFor="leads-company">Company *</Label>
+          <Input
+            id="leads-company"
+            value={form.company}
+            onChange={(e) => set("company", e.target.value)}
+          />
         </div>
         <div className="space-y-1.5">
-          <Label>Email *</Label>
-          <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} />
+          <Label htmlFor="leads-email">Email *</Label>
+          <Input
+            id="leads-email"
+            type="email"
+            value={form.email}
+            onChange={(e) => set("email", e.target.value)}
+          />
         </div>
         <div className="space-y-1.5">
-          <Label>Phone *</Label>
-          <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} />
+          <Label htmlFor="leads-phone">Phone *</Label>
+          <Input
+            id="leads-phone"
+            value={form.phone}
+            onChange={(e) => set("phone", e.target.value)}
+          />
         </div>
         <div className="space-y-1.5">
           <Label>Source</Label>
           <Select value={form.source} onValueChange={(v) => set("source", v as Lead["source"])}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Source">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -733,7 +758,7 @@ function LeadFormModal({
             value={form.priority}
             onValueChange={(v) => set("priority", v as Lead["priority"])}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Priority">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -748,7 +773,7 @@ function LeadFormModal({
         <div className="space-y-1.5">
           <Label>Status</Label>
           <Select value={form.status} onValueChange={(v) => set("status", v as LeadStatus)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Status">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -763,7 +788,7 @@ function LeadFormModal({
         <div className="space-y-1.5">
           <Label>Assigned employee</Label>
           <Select value={form.assignedToId} onValueChange={(v) => set("assignedToId", v)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Assigned employee">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -777,8 +802,9 @@ function LeadFormModal({
           </Select>
         </div>
         <div className="space-y-1.5 sm:col-span-2">
-          <Label>Estimated deal value</Label>
+          <Label htmlFor="leads-estimated-deal-value">Estimated deal value</Label>
           <Input
+            id="leads-estimated-deal-value"
             type="number"
             min={0}
             value={form.value}
@@ -789,7 +815,7 @@ function LeadFormModal({
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" className="bg-gradient-primary text-primary-foreground">
+          <Button type="submit" className="bg-primary text-primary-foreground">
             {submitLabel}
           </Button>
         </div>
