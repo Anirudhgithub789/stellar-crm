@@ -1,0 +1,656 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { leadsService } from "@/services/crm";
+import {
+  Plus,
+  Search,
+  LayoutGrid,
+  Table as TableIcon,
+  Eye,
+  Pencil,
+  Trash2,
+  Phone,
+  Mail,
+  Flame,
+  ArrowUpDown,
+} from "lucide-react";
+import { toast } from "sonner";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Modal } from "@/components/app/Modal";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import {
+  seedLeads,
+  leadStatuses,
+  leadPriorities,
+  leadSources,
+  type Lead,
+  type LeadStatus,
+} from "@/data/leads";
+import { employees } from "@/data/customers";
+
+export const Route = createFileRoute("/_app/leads")({
+  head: () => ({ meta: [{ title: "Leads — PulseCRM" }] }),
+  component: LeadsPage,
+});
+
+const priorityTone: Record<Lead["priority"], string> = {
+  High: "bg-destructive/15 text-destructive",
+  Medium: "bg-warning/20 text-warning",
+  Low: "bg-primary/15 text-primary",
+};
+
+const statusTone: Record<LeadStatus, string> = {
+  New: "bg-primary/15 text-primary",
+  Contacted: "bg-chart-2/15 text-chart-2",
+  Qualified: "bg-chart-3/15 text-chart-3",
+  "Proposal Sent": "bg-warning/20 text-warning",
+  Won: "bg-success/15 text-success",
+  Lost: "bg-destructive/15 text-destructive",
+};
+
+const emptyLead = (): Omit<Lead, "id"> => ({
+  name: "",
+  company: "",
+  source: "Website",
+  priority: "Medium",
+  status: "New",
+  assignedTo: employees[0],
+  phone: "",
+  email: "",
+  value: 0,
+});
+
+function LeadsPage() {
+  const [rows, setRows] = useState<any[]>([]);
+  const [view, setView] = useState<"table" | "kanban">("kanban");
+  const [query, setQuery] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState("all");
+
+  const [addOpen, setAddOpen] = useState(false);
+  const [editing, setEditing] = useState<Lead | null>(null);
+  const [viewing, setViewing] = useState<Lead | null>(null);
+  const [deleting, setDeleting] = useState<Lead | null>(null);
+  const [form, setForm] = useState<Omit<Lead, "id">>(emptyLead());
+  useEffect(() => {
+  loadLeads();
+}, []);
+
+const loadLeads = async () => {
+  try {
+    const response = await leadsService.list();
+
+    const leads = response.data.map((l: any) => ({
+      id: l.id,
+      name: l.leadName,
+      company: l.company,
+      source: l.source,
+      priority: l.priority,
+      status: l.status,
+      assignedTo: l.assignedEmployee?.fullName ?? "",
+      phone: l.phone,
+      email: l.email,
+      value: l.expectedRevenue ?? 0,
+    }));
+
+    setRows(leads);
+  } catch (error) {
+    console.error("Failed to load leads", error);
+  }
+};
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (priorityFilter !== "all" && r.priority !== priorityFilter) return false;
+      if (!q) return true;
+      return [r.name, r.company, r.email, r.assignedTo].join(" ").toLowerCase().includes(q);
+    });
+  }, [rows, query, priorityFilter]);
+
+  const grouped = useMemo(() => {
+    const map: Record<LeadStatus, Lead[]> = {
+      New: [], Contacted: [], Qualified: [], "Proposal Sent": [], Won: [], Lost: [],
+    };
+    filtered.forEach((l) => map[l.status].push(l));
+    return map;
+  }, [filtered]);
+
+  const openAdd = () => {
+    setForm(emptyLead());
+    setAddOpen(true);
+  };
+  const openEdit = (l: Lead) => {
+    setEditing(l);
+    const { id: _id, ...rest } = l;
+    setForm(rest);
+  };
+  const saveNew = async () => {
+  try {
+    const lead = {
+      leadName: form.name,
+      company: form.company,
+      email: form.email,
+      phone: form.phone,
+      source: form.source,
+      priority: form.priority,
+      status: form.status,
+      expectedRevenue: form.value,
+      assignedEmployee: {
+        id: 4,
+      },
+    };
+
+    await leadsService.create(lead);
+
+    await loadLeads();
+
+    setAddOpen(false);
+    setForm(emptyLead());
+
+    toast.success("Lead added successfully");
+  } catch (error) {
+    console.error(error);
+    toast.error("Failed to add lead");
+  }
+};
+const saveEdit = async () => {
+  if (!editing) return;
+
+  try {
+    const lead = {
+      leadName: form.name,
+      company: form.company,
+      email: form.email,
+      phone: form.phone,
+      source: form.source,
+      priority: form.priority,
+      status: form.status,
+      expectedRevenue: form.value,
+      assignedEmployee: {
+        id: 4,
+      },
+    };
+
+    await leadsService.update(editing.id, lead);
+
+    await loadLeads();
+
+    setEditing(null);
+    setForm(emptyLead());
+
+    toast.success("Lead updated successfully");
+  } catch (error) {
+    console.error(error);
+    toast.error("Failed to update lead");
+  }
+};
+
+    const confirmDelete = async () => {
+  if (!deleting) return;
+
+  try {
+    await leadsService.remove(deleting.id);
+
+    await loadLeads();
+
+    setDeleting(null);
+
+    toast.success("Lead deleted successfully");
+  } catch (error) {
+    console.error(error);
+    toast.error("Failed to delete lead");
+  }
+};
+
+    
+
+  // Drag & drop
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState<LeadStatus | null>(null);
+  const onDrop = async (status: LeadStatus) => {
+  if (!dragging) return;
+
+  try {
+    const lead = rows.find((l) => l.id === dragging);
+
+    if (!lead) return;
+
+    await leadsService.update(dragging, {
+      leadName: lead.name,
+      company: lead.company,
+      email: lead.email,
+      phone: lead.phone,
+      source: lead.source,
+      priority: lead.priority,
+      status: status,
+      expectedRevenue: lead.value,
+      assignedEmployee: {
+        id: 4,
+      },
+    });
+
+    await loadLeads();
+
+    toast.success(`Moved to ${status}`);
+  } catch (error) {
+    console.error(error);
+    toast.error("Failed to move lead");
+  } finally {
+    setDragging(null);
+    setDragOver(null);
+  }
+};
+
+  return (
+    <div>
+      <PageHeader
+        title="Leads"
+        description="Track and move leads through your pipeline."
+        actions={
+          <>
+            <div className="flex overflow-hidden rounded-md border border-border">
+              <Button
+                variant={view === "kanban" ? "default" : "ghost"}
+                size="sm"
+                className={cn("rounded-none", view === "kanban" && "bg-gradient-primary text-primary-foreground")}
+                onClick={() => setView("kanban")}
+              >
+                <LayoutGrid className="mr-1.5 h-4 w-4" /> Kanban
+              </Button>
+              <Button
+                variant={view === "table" ? "default" : "ghost"}
+                size="sm"
+                className={cn("rounded-none", view === "table" && "bg-gradient-primary text-primary-foreground")}
+                onClick={() => setView("table")}
+              >
+                <TableIcon className="mr-1.5 h-4 w-4" /> Table
+              </Button>
+            </div>
+            <Button size="sm" onClick={openAdd} className="bg-gradient-primary text-primary-foreground">
+              <Plus className="mr-2 h-4 w-4" /> Add Lead
+            </Button>
+          </>
+        }
+      />
+
+      {/* Toolbar */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[220px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search leads by name, company, email..."
+            className="h-10 pl-10"
+          />
+        </div>
+        <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+          <SelectTrigger className="h-10 w-[160px]">
+            <SelectValue placeholder="Priority" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All priorities</SelectItem>
+            {leadPriorities.map((p) => (
+              <SelectItem key={p} value={p}>
+                {p}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {view === "kanban" ? (
+        <div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          {leadStatuses.map((status) => {
+            const items = grouped[status];
+            return (
+              <div
+                key={status}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOver(status);
+                }}
+                onDragLeave={() => setDragOver((s) => (s === status ? null : s))}
+                onDrop={() => onDrop(status)}
+                className={cn(
+                  "flex min-h-[240px] flex-col rounded-2xl border border-border/60 bg-card/60 p-3 transition-colors",
+                  dragOver === status && "border-primary bg-primary/5",
+                )}
+              >
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className={`h-2.5 w-2.5 rounded-full ${statusTone[status].split(" ")[0].replace("/15", "")}`} />
+                    <p className="text-sm font-semibold">{status}</p>
+                  </div>
+                  <Badge variant="secondary">{items.length}</Badge>
+                </div>
+                <div className="flex flex-1 flex-col gap-2">
+                  {items.length === 0 && (
+                    <p className="rounded-lg border border-dashed border-border/60 p-3 text-center text-xs text-muted-foreground">
+                      Drop leads here
+                    </p>
+                  )}
+                  {items.map((l) => (
+                    <div
+                      key={l.id}
+                      draggable
+                      onDragStart={() => setDragging(l.id)}
+                      onDragEnd={() => setDragging(null)}
+                      className={cn(
+                        "group cursor-grab rounded-xl border border-border/60 bg-card p-3 shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-glow active:cursor-grabbing",
+                        dragging === l.id && "opacity-40",
+                      )}
+                    >
+                      <div className="flex items-start gap-2">
+                        <Avatar className="h-8 w-8">
+                          <AvatarFallback className="bg-gradient-primary text-[10px] font-semibold text-primary-foreground">
+                            {l.name.split(" ").map((s) => s[0]).join("")}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">{l.name}</p>
+                          <p className="truncate text-xs text-muted-foreground">{l.company}</p>
+                        </div>
+                        <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${priorityTone[l.priority]}`}>
+                          {l.priority === "High" && <Flame className="inline h-3 w-3" />} {l.priority}
+                        </span>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between">
+<span className="text-xs font-semibold text-primary">
+  ₹{Number(l.value ?? 0).toLocaleString()}
+</span>                        <div className="flex gap-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
+                          <button aria-label="View" onClick={() => setViewing(l)} className="rounded p-1 hover:bg-muted">
+                            <Eye className="h-3.5 w-3.5" />
+                          </button>
+                          <button aria-label="Edit" onClick={() => openEdit(l)} className="rounded p-1 hover:bg-muted">
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button aria-label="Delete" onClick={() => setDeleting(l)} className="rounded p-1 text-destructive hover:bg-destructive/10">
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <Card className="shadow-soft">
+          <CardContent className="p-4 sm:p-6">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide">
+                        Lead <ArrowUpDown className="h-3 w-3" />
+                      </span>
+                    </TableHead>
+                    <TableHead>Company</TableHead>
+                    <TableHead className="hidden md:table-cell">Source</TableHead>
+                    <TableHead>Priority</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="hidden lg:table-cell">Owner</TableHead>
+                    <TableHead className="hidden lg:table-cell">Contact</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((l) => (
+                    <TableRow key={l.id} className="hover:bg-muted/40">
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-9 w-9">
+                            <AvatarFallback className="bg-gradient-primary text-xs font-semibold text-primary-foreground">
+                              {l.name.split(" ").map((s) => s[0]).join("")}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold">{l.name}</p>
+                            <p className="truncate text-xs text-muted-foreground">${l.value.toLocaleString()}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>{l.company}</TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        <Badge variant="secondary">{l.source}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${priorityTone[l.priority]}`}>
+                          {l.priority}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusTone[l.status]}`}>
+                          {l.status}
+                        </span>
+                      </TableCell>
+                      <TableCell className="hidden lg:table-cell">
+                        <Badge variant="secondary">{l.assignedTo}</Badge>
+                      </TableCell>
+                      <TableCell className="hidden lg:table-cell">
+                        <div className="text-xs text-muted-foreground">
+                          <p className="flex items-center gap-1"><Mail className="h-3 w-3" /> {l.email}</p>
+                          <p className="flex items-center gap-1"><Phone className="h-3 w-3" /> {l.phone}</p>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex justify-end gap-1">
+                          <Button variant="ghost" size="icon" onClick={() => setViewing(l)} title="View">
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => openEdit(l)} title="Edit">
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setDeleting(l)}
+                            title="Delete"
+                            className="text-destructive hover:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Add / Edit */}
+      <LeadFormModal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="Add Lead"
+        description="Capture a new lead in your pipeline."
+        form={form}
+        setForm={setForm}
+        onSubmit={saveNew}
+        submitLabel="Add Lead"
+      />
+      <LeadFormModal
+        open={!!editing}
+        onClose={() => setEditing(null)}
+        title="Edit Lead"
+        description={editing?.id}
+        form={form}
+        setForm={setForm}
+        onSubmit={saveEdit}
+        submitLabel="Save Changes"
+      />
+
+      {/* View */}
+      <Modal open={!!viewing} onClose={() => setViewing(null)} title={viewing?.name ?? "Lead"} description={viewing?.company}>
+        {viewing && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusTone[viewing.status]}`}>{viewing.status}</span>
+              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${priorityTone[viewing.priority]}`}>{viewing.priority} priority</span>
+              <Badge variant="secondary">{viewing.source}</Badge>
+              <Badge variant="secondary">Owner · {viewing.assignedTo}</Badge>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <InfoBlock label="Email" value={viewing.email} icon={<Mail className="h-4 w-4" />} />
+              <InfoBlock label="Phone" value={viewing.phone} icon={<Phone className="h-4 w-4" />} />
+              <InfoBlock label="Deal value" value={`$${viewing.value.toLocaleString()}`} icon={<Flame className="h-4 w-4" />} />
+              <InfoBlock label="Lead ID" value={viewing.id} icon={<span className="text-xs">#</span>} />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => { const l = viewing; setViewing(null); openEdit(l); }}>
+                <Pencil className="mr-2 h-4 w-4" /> Edit
+              </Button>
+              <Button onClick={() => setViewing(null)} className="bg-gradient-primary text-primary-foreground">Close</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Delete */}
+      <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Delete lead?" description={deleting?.name} size="sm">
+        <p className="text-sm text-muted-foreground">This lead will be removed from your pipeline permanently.</p>
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
+          <Button variant="destructive" onClick={confirmDelete}>Delete</Button>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+function InfoBlock({ label, value, icon }: { label: string; value: string; icon: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">{icon} {label}</p>
+      <p className="mt-1 truncate text-sm font-semibold">{value}</p>
+    </div>
+  );
+}
+
+function LeadFormModal({
+  open,
+  onClose,
+  title,
+  description,
+  form,
+  setForm,
+  onSubmit,
+  submitLabel,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  form: Omit<Lead, "id">;
+  setForm: React.Dispatch<React.SetStateAction<Omit<Lead, "id">>>;
+  onSubmit: () => void;
+  submitLabel: string;
+}) {
+  const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
+    setForm((f) => ({ ...f, [k]: v }));
+
+  return (
+    <Modal open={open} onClose={onClose} title={title} description={description} size="lg">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit();
+        }}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+      >
+        <div className="space-y-1.5">
+          <Label>Lead name *</Label>
+          <Input value={form.name} onChange={(e) => set("name", e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Company</Label>
+          <Input value={form.company} onChange={(e) => set("company", e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Email *</Label>
+          <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Phone</Label>
+          <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Source</Label>
+          <Select value={form.source} onValueChange={(v) => set("source", v as Lead["source"])}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {leadSources.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label>Priority</Label>
+          <Select value={form.priority} onValueChange={(v) => set("priority", v as Lead["priority"])}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {leadPriorities.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label>Status</Label>
+          <Select value={form.status} onValueChange={(v) => set("status", v as LeadStatus)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {leadStatuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label>Assigned employee</Label>
+          <Select value={form.assignedTo} onValueChange={(v) => set("assignedTo", v)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {employees.map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label>Estimated deal value</Label>
+          <Input
+            type="number"
+            value={form.value}
+            onChange={(e) => set("value", Number(e.target.value) || 0)}
+          />
+        </div>
+        <div className="mt-2 flex justify-end gap-2 sm:col-span-2">
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="submit" className="bg-gradient-primary text-primary-foreground">{submitLabel}</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
