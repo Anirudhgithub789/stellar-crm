@@ -58,7 +58,9 @@ public class CustomerServiceImpl implements CustomerService {
         target.setEmail(require(src.getEmail(), "Email"));
         target.setPhone(require(src.getPhone(), "Phone"));
         target.setCity(require(src.getCity(), "City"));
-        target.setAddress(trimToNull(src.getAddress()));
+        // Older databases keep "address" as NOT NULL, so store an empty string rather than null.
+        String address = trimToNull(src.getAddress());
+        target.setAddress(address == null ? "" : address);
         target.setStatus(require(src.getStatus(), "Status"));
         target.setNotes(trimToNull(src.getNotes()));
         target.setAssignedEmployee(references.employee(src.getAssignedEmployee(), false));
