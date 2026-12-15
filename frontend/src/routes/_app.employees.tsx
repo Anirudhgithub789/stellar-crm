@@ -491,7 +491,9 @@ function EmployeesPage() {
         size="sm"
       >
         <p className="text-sm text-muted-foreground">
-          This will remove the team member from the CRM.
+          This cannot be undone. Anyone who still owns customers, leads, deals, meetings or tasks
+          can&apos;t be removed until those are reassigned. To keep their history, edit them and set
+          Status to Inactive instead.
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="outline" onClick={() => setDeleting(null)}>

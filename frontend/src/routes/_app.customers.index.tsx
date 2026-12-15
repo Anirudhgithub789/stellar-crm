@@ -46,8 +46,10 @@ const NONE = "none";
 
 export const Route = createFileRoute("/_app/customers/")({
   head: () => ({ meta: [{ title: "Customers — PulseCRM" }] }),
-  validateSearch: (s: Record<string, unknown>): { q?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { q?: string; edit?: string } => ({
     q: typeof s.q === "string" && s.q ? s.q : undefined,
+    // ?edit=<id> opens that customer's edit form (used by the customer details page).
+    edit: typeof s.edit === "string" || typeof s.edit === "number" ? String(s.edit) : undefined,
   }),
   component: CustomersPage,
 });
@@ -93,6 +95,15 @@ function CustomersPage() {
   useEffect(() => {
     loadCustomers();
   }, []);
+  const navigate = Route.useNavigate();
+  useEffect(() => {
+    if (!search.edit) return;
+    const target = rows.find((r) => String(r.id) === search.edit);
+    if (!target) return;
+    openEdit(target);
+    navigate({ search: (prev) => ({ ...prev, edit: undefined }), replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.edit, rows]);
 
   const loadCustomers = async () => {
     try {
@@ -527,7 +538,7 @@ function CustomersPage() {
       <CustomerFormModal
         open={!!editing}
         title="Edit Customer"
-        description={editing?.id}
+        description={editing ? `${editing.name} · Customer #${editing.id}` : undefined}
         form={form}
         setForm={setForm}
         onClose={() => setEditing(null)}
@@ -545,7 +556,8 @@ function CustomersPage() {
         size="sm"
       >
         <p className="text-sm text-muted-foreground">
-          This action cannot be undone. All associated data will be removed from your workspace.
+          This cannot be undone. A customer who still has deals or meetings can't be deleted: remove
+          or reassign those first.
         </p>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="outline" onClick={() => setDeleting(null)}>

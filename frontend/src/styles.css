@@ -215,3 +215,43 @@
     letter-spacing: -0.02em;
   }
 }
+
+/* ---- Appearance preferences (Settings → Appearance) ---- */
+/* Compact density: everything sized in rem shrinks a little. */
+html[data-density="compact"] {
+  font-size: 87.5%;
+}
+
+/* Accent colours. Blue is the default defined above. */
+html[data-accent="violet"] {
+  --primary: oklch(0.56 0.24 290);
+  --ring: oklch(0.56 0.24 290);
+  --chart-1: oklch(0.56 0.24 290);
+  --sidebar-primary: oklch(0.56 0.24 290);
+  --sidebar-ring: oklch(0.56 0.24 290);
+  --gradient-primary: linear-gradient(135deg, oklch(0.55 0.24 290), oklch(0.66 0.2 310));
+}
+html[data-accent="emerald"] {
+  --primary: oklch(0.56 0.15 158);
+  --ring: oklch(0.56 0.15 158);
+  --chart-1: oklch(0.56 0.15 158);
+  --sidebar-primary: oklch(0.56 0.15 158);
+  --sidebar-ring: oklch(0.56 0.15 158);
+  --gradient-primary: linear-gradient(135deg, oklch(0.54 0.15 155), oklch(0.66 0.14 172));
+}
+html[data-accent="rose"] {
+  --primary: oklch(0.58 0.22 18);
+  --ring: oklch(0.58 0.22 18);
+  --chart-1: oklch(0.58 0.22 18);
+  --sidebar-primary: oklch(0.58 0.22 18);
+  --sidebar-ring: oklch(0.58 0.22 18);
+  --gradient-primary: linear-gradient(135deg, oklch(0.57 0.22 18), oklch(0.68 0.17 35));
+}
+html[data-accent="amber"] {
+  --primary: oklch(0.66 0.17 62);
+  --ring: oklch(0.66 0.17 62);
+  --chart-1: oklch(0.66 0.17 62);
+  --sidebar-primary: oklch(0.66 0.17 62);
+  --sidebar-ring: oklch(0.66 0.17 62);
+  --gradient-primary: linear-gradient(135deg, oklch(0.64 0.17 58), oklch(0.74 0.15 80));
+}

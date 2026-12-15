@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useAuth } from "@/context/AuthContext";
 import { useEffect, useMemo, useState } from "react";
 import { dealsService } from "@/services/crm";
 import { apiError } from "@/services/api";
 import { useCustomerOptions, useEmployeeOptions, type Option } from "@/hooks/use-crm-options";
-import { matchOption, formatMoney, localISODate } from "@/lib/normalize";
+import { matchOption, formatMoney, formatDate, localISODate } from "@/lib/normalize";
 import {
   Plus,
   Search,
@@ -45,7 +46,11 @@ import {
 import { dealStages, stageTone, type Deal, type DealStage } from "@/data/deals";
 
 /** A deal row plus the ids of its linked customer and owner. */
-type DealRow = Deal & { customerId: string; ownerId: string };
+type DealRow = Deal & { customerId: string; ownerId: string; company: string };
+
+/** The signed-in user if they are in the list, otherwise the first person. */
+const defaultOwner = (list: { id: string }[], meId?: string) =>
+  (list.find((e) => e.id === meId) ?? list[0])?.id ?? "";
 
 export const Route = createFileRoute("/_app/deals")({
   head: () => ({ meta: [{ title: "Deals — PulseCRM" }] }),
@@ -55,6 +60,7 @@ export const Route = createFileRoute("/_app/deals")({
 const empty = (): Omit<DealRow, "id"> => ({
   name: "",
   customer: "",
+  company: "",
   customerId: "",
   amount: 0,
   probability: 50,
@@ -68,6 +74,7 @@ type SortKey = "name" | "amount" | "probability" | "closeDate";
 
 function DealsPage() {
   const { options: employees } = useEmployeeOptions();
+  const { user } = useAuth();
   const customers = useCustomerOptions();
   const [rows, setRows] = useState<DealRow[]>([]);
   const [query, setQuery] = useState("");
@@ -94,7 +101,8 @@ function DealsPage() {
       const deals: DealRow[] = response.data.map((d: any) => ({
         id: String(d.id),
         name: d.dealName ?? "",
-        customer: d.customer ? d.customer.company || d.customer.customerName : "",
+        customer: d.customer?.customerName ?? "",
+        company: d.customer?.company ?? "",
         customerId: d.customer ? String(d.customer.id) : "",
         amount: Number(d.amount ?? 0),
         probability: Number(d.probability ?? 50),
@@ -117,7 +125,7 @@ function DealsPage() {
       if (stageFilter !== "all" && r.stage !== stageFilter) return false;
       if (ownerFilter !== "all" && r.owner !== ownerFilter) return false;
       if (!q) return true;
-      return [r.name, r.customer, r.owner].join(" ").toLowerCase().includes(q);
+      return [r.name, r.customer, r.company, r.owner].join(" ").toLowerCase().includes(q);
     });
     const dir = sort.dir === "asc" ? 1 : -1;
     return [...list].sort((a, b) => {
@@ -132,7 +140,11 @@ function DealsPage() {
     setSort((s) => ({ key: k, dir: s.key === k && s.dir === "asc" ? "desc" : "asc" }));
 
   const openAdd = () => {
-    setForm({ ...empty(), customerId: customers[0]?.id ?? "", ownerId: employees[0]?.id ?? "" });
+    setForm({
+      ...empty(),
+      customerId: customers[0]?.id ?? "",
+      ownerId: defaultOwner(employees, user?.id),
+    });
     setAddOpen(true);
   };
   const openEdit = (d: DealRow) => {
@@ -204,12 +216,10 @@ function DealsPage() {
   };
 
   const won = rows.filter((r) => r.stage === "Won");
-  const totalPipeline = rows
-    .filter((r) => r.stage !== "Won" && r.stage !== "Lost")
-    .reduce((s, r) => s + r.amount, 0);
-  const weighted = rows
-    .filter((r) => r.stage !== "Lost")
-    .reduce((s, r) => s + r.amount * (r.probability / 100), 0);
+  // Both figures cover open deals only: won deals are already revenue, lost ones never will be.
+  const openDeals = rows.filter((r) => r.stage !== "Won" && r.stage !== "Lost");
+  const totalPipeline = openDeals.reduce((s, r) => s + r.amount, 0);
+  const weighted = openDeals.reduce((s, r) => s + r.amount * (r.probability / 100), 0);
 
   return (
     <div>
@@ -332,10 +342,13 @@ function DealsPage() {
                     <TableCell>
                       <p className="text-sm font-semibold">{d.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {d.id} · {d.owner}
+                        #{d.id} · {d.owner}
                       </p>
                     </TableCell>
-                    <TableCell className="text-sm">{d.customer}</TableCell>
+                    <TableCell className="text-sm">
+                      <p>{d.customer || "—"}</p>
+                      {d.company && <p className="text-xs text-muted-foreground">{d.company}</p>}
+                    </TableCell>
                     <TableCell className="font-display font-semibold">
                       {formatMoney(d.amount)}
                     </TableCell>
@@ -348,7 +361,7 @@ function DealsPage() {
                       </div>
                     </TableCell>
                     <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
-                      {d.closeDate}
+                      {formatDate(d.closeDate)}
                     </TableCell>
                     <TableCell>
                       <span
@@ -420,7 +433,7 @@ function DealsPage() {
         open={!!editing}
         onClose={() => setEditing(null)}
         title="Edit Deal"
-        description={editing?.id}
+        description={editing ? `${editing.name} · Deal #${editing.id}` : undefined}
         form={form}
         setForm={setForm}
         onSubmit={saveEdit}
@@ -444,7 +457,6 @@ function DealsPage() {
                 {viewing.stage}
               </span>
               <Badge variant="secondary">Owner · {viewing.owner}</Badge>
-              <Badge variant="secondary">{viewing.id}</Badge>
             </div>
             <div className="rounded-xl border border-border/60 bg-muted/30 p-4">
               <p className="text-xs font-medium uppercase text-muted-foreground">Value</p>
@@ -460,13 +472,15 @@ function DealsPage() {
             <div className="grid grid-cols-2 gap-3">
               <Info
                 label="Customer"
-                value={viewing.customer}
+                value={
+                  viewing.company ? `${viewing.customer} (${viewing.company})` : viewing.customer
+                }
                 icon={<Building2 className="h-4 w-4" />}
               />
               <Info label="Owner" value={viewing.owner} icon={<User className="h-4 w-4" />} />
               <Info
                 label="Close Date"
-                value={viewing.closeDate}
+                value={formatDate(viewing.closeDate)}
                 icon={<Calendar className="h-4 w-4" />}
               />
               <Info label="Deal ID" value={viewing.id} icon={<span className="text-xs">#</span>} />

@@ -34,3 +34,6 @@ export const authService = {
   resetPassword: (email: string, otp: string, password: string) =>
     api.post("/auth/reset-password", { email, otp, password }),
 };
+
+/** Session-storage key used to pass a verified reset code from the code page to the reset page. */
+export const RESET_CODE_KEY = "crm_reset_code";

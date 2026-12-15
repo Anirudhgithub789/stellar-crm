@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useAuth } from "@/context/AuthContext";
 import { useEffect, useMemo, useState } from "react";
 import { meetingsService } from "@/services/crm";
 import { apiError } from "@/services/api";
 import { useCustomerOptions, useEmployeeOptions, type Option } from "@/hooks/use-crm-options";
-import { matchOption, localISODate } from "@/lib/normalize";
+import { matchOption, formatDate, localISODate } from "@/lib/normalize";
 import {
   Plus,
   Video,
@@ -47,6 +48,10 @@ import {
 /** A meeting plus the ids of its customer and host. */
 type MeetingRow = Meeting & { customerId: string; ownerId: string };
 
+/** The signed-in user if they are in the list, otherwise the first person. */
+const defaultOwner = (list: { id: string }[], meId?: string) =>
+  (list.find((e) => e.id === meId) ?? list[0])?.id ?? "";
+
 export const Route = createFileRoute("/_app/meetings")({
   head: () => ({ meta: [{ title: "Meetings — PulseCRM" }] }),
   component: MeetingsPage,
@@ -85,6 +90,7 @@ function MeetingsPage() {
   const [cursor, setCursor] = useState(() => startOfMonth(new Date()));
   const customers = useCustomerOptions();
   const { options: employees } = useEmployeeOptions();
+  const { user } = useAuth();
 
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<MeetingRow | null>(null);
@@ -168,7 +174,7 @@ function MeetingsPage() {
       ...empty(),
       date: dateOverride ?? localISODate(),
       customerId: customers[0]?.id ?? "",
-      ownerId: employees[0]?.id ?? "",
+      ownerId: defaultOwner(employees, user?.id),
     });
     setAddOpen(true);
   };
@@ -266,6 +272,7 @@ function MeetingsPage() {
               <Button
                 variant="outline"
                 size="icon"
+                aria-label="Previous month"
                 onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -280,6 +287,7 @@ function MeetingsPage() {
               <Button
                 variant="outline"
                 size="icon"
+                aria-label="Next month"
                 onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
               >
                 <ChevronRight className="h-4 w-4" />
@@ -327,7 +335,7 @@ function MeetingsPage() {
                             e.stopPropagation();
                             setViewing(m);
                           }}
-                          className="truncate rounded bg-gradient-primary/90 px-1.5 py-0.5 text-[10px] font-medium text-primary-foreground"
+                          className="truncate rounded bg-gradient-primary px-1.5 py-0.5 text-[10px] font-medium text-primary-foreground"
                           title={m.title}
                         >
                           {m.time} {m.title}
@@ -370,7 +378,7 @@ function MeetingsPage() {
                 </div>
                 <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5" /> {m.date} · {m.time}
+                    <Clock className="h-3.5 w-3.5" /> {formatDate(m.date)} · {m.time}
                   </span>
                   <span className="inline-flex items-center gap-1">
                     {typeIcon(m.type)} {m.type}
@@ -412,22 +420,37 @@ function MeetingsPage() {
               <CardContent className="space-y-3">
                 <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5" /> {m.date} · {m.time} ({m.duration}m)
+                    <Clock className="h-3.5 w-3.5" /> {formatDate(m.date)} · {m.time} ({m.duration}
+                    m)
                   </span>
                   <span className="inline-flex items-center gap-1">
                     {typeIcon(m.type)} {m.type}
                   </span>
                 </div>
                 <div className="flex justify-end gap-1">
-                  <Button variant="ghost" size="icon" onClick={() => setViewing(m)}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="View"
+                    aria-label="View"
+                    onClick={() => setViewing(m)}
+                  >
                     <Eye className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => openEdit(m)}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="Edit"
+                    aria-label="Edit"
+                    onClick={() => openEdit(m)}
+                  >
                     <Pencil className="h-4 w-4" />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
+                    title="Delete"
+                    aria-label="Delete"
                     onClick={() => setDeleting(m)}
                     className="text-destructive hover:text-destructive"
                   >
@@ -455,7 +478,7 @@ function MeetingsPage() {
         open={!!editing}
         onClose={() => setEditing(null)}
         title="Edit Meeting"
-        description={editing?.id}
+        description={editing ? `${editing.title} · Meeting #${editing.id}` : undefined}
         form={form}
         setForm={setForm}
         onSubmit={saveEdit}
@@ -468,7 +491,7 @@ function MeetingsPage() {
         open={!!viewing}
         onClose={() => setViewing(null)}
         title={viewing?.title ?? "Meeting"}
-        description={viewing ? `${viewing.date} · ${viewing.time}` : undefined}
+        description={viewing ? `${formatDate(viewing.date)} · ${viewing.time}` : undefined}
         size="lg"
       >
         {viewing && (
@@ -490,7 +513,7 @@ function MeetingsPage() {
               <Field
                 label="When"
                 icon={<Clock className="h-4 w-4" />}
-                value={`${viewing.date} · ${viewing.time}`}
+                value={`${formatDate(viewing.date)} · ${viewing.time}`}
               />
               {viewing.location && (
                 <Field

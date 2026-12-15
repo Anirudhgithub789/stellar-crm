@@ -32,10 +32,16 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { authService } from "@/services/auth";
 import { apiError } from "@/services/api";
-import { initials } from "@/lib/normalize";
+import {
+  DATE_FORMATS,
+  dateFormatPreference,
+  formatDate,
+  initials,
+  type DateFormat,
+} from "@/lib/normalize";
+import { applyAppearance, PREFS_KEY, type Accent, type Density } from "@/lib/appearance";
 
 /** Notification, appearance and language choices are kept in this browser. */
-const PREFS_KEY = "crm_preferences";
 function loadPrefs(): Record<string, any> {
   if (typeof window === "undefined") return {};
   try {
@@ -54,39 +60,17 @@ export const Route = createFileRoute("/_app/settings")({
   component: SettingsPage,
 });
 
-const languages = [
-  { code: "en", label: "English (US)" },
-  { code: "en-gb", label: "English (UK)" },
-  { code: "es", label: "Español" },
-  { code: "fr", label: "Français" },
-  { code: "de", label: "Deutsch" },
-  { code: "pt-br", label: "Português (BR)" },
-  { code: "ja", label: "日本語" },
-  { code: "hi", label: "हिन्दी" },
-];
-
-const timezones = [
-  "UTC",
-  "America/New_York",
-  "America/Los_Angeles",
-  "Europe/London",
-  "Europe/Berlin",
-  "Asia/Tokyo",
-  "Asia/Kolkata",
-  "Australia/Sydney",
-];
-
 const accents = [
-  { key: "blue", cls: "from-[oklch(0.62_0.19_256)] to-[oklch(0.72_0.14_240)]" },
-  { key: "violet", cls: "from-[oklch(0.55_0.24_290)] to-[oklch(0.68_0.20_310)]" },
-  { key: "emerald", cls: "from-[oklch(0.58_0.16_155)] to-[oklch(0.70_0.14_170)]" },
-  { key: "rose", cls: "from-[oklch(0.60_0.22_20)] to-[oklch(0.72_0.16_35)]" },
-  { key: "amber", cls: "from-[oklch(0.72_0.18_75)] to-[oklch(0.78_0.13_85)]" },
+  { key: "blue" as Accent, cls: "from-[oklch(0.62_0.19_256)] to-[oklch(0.72_0.14_240)]" },
+  { key: "violet" as Accent, cls: "from-[oklch(0.55_0.24_290)] to-[oklch(0.68_0.20_310)]" },
+  { key: "emerald" as Accent, cls: "from-[oklch(0.58_0.16_155)] to-[oklch(0.70_0.14_170)]" },
+  { key: "rose" as Accent, cls: "from-[oklch(0.60_0.22_20)] to-[oklch(0.72_0.16_35)]" },
+  { key: "amber" as Accent, cls: "from-[oklch(0.72_0.18_75)] to-[oklch(0.78_0.13_85)]" },
 ];
 
 function SettingsPage() {
   const { user, applyAuth } = useAuth();
-  const { theme, toggle } = useTheme();
+  const { preference, setPreference } = useTheme();
 
   // Profile
   const profileFromUser = () => ({
@@ -131,15 +115,27 @@ function SettingsPage() {
   }));
 
   // Appearance
-  const [accent, setAccent] = useState<string>(() => loadPrefs().accent ?? "blue");
-  const [density, setDensity] = useState<"comfortable" | "compact">(
-    () => loadPrefs().density ?? "comfortable",
-  );
+  const [accent, setAccentState] = useState<Accent>(() => loadPrefs().accent ?? "blue");
+  const [density, setDensityState] = useState<Density>(() => loadPrefs().density ?? "comfortable");
+  // Appearance changes apply and save straight away, like the theme.
+  const setAccent = (next: Accent) => {
+    setAccentState(next);
+    savePrefs({ accent: next });
+    applyAppearance({ accent: next, density });
+  };
+  const setDensity = (next: Density) => {
+    setDensityState(next);
+    savePrefs({ density: next });
+    applyAppearance({ accent, density: next });
+  };
 
   // Localization
-  const [lang, setLang] = useState<string>(() => loadPrefs().lang ?? "en");
-  const [tz, setTz] = useState<string>(() => loadPrefs().tz ?? "Asia/Kolkata");
-  const [dateFmt, setDateFmt] = useState<string>(() => loadPrefs().dateFmt ?? "MMM D, YYYY");
+  const [dateFmt, setDateFmtState] = useState<DateFormat>(() => dateFormatPreference());
+  const setDateFmt = (next: string) => {
+    setDateFmtState(next as DateFormat);
+    savePrefs({ dateFmt: next });
+    toast.success("Date format updated");
+  };
 
   const saveProfile = async () => {
     if (!profile.name.trim()) return toast.error("Full name is required");
@@ -179,14 +175,6 @@ function SettingsPage() {
   const saveNotif = () => {
     savePrefs({ notifications: notif });
     toast.success("Notification preferences saved on this device");
-  };
-  const saveAppearance = () => {
-    savePrefs({ accent, density });
-    toast.success("Appearance saved on this device");
-  };
-  const saveLocale = () => {
-    savePrefs({ lang, tz, dateFmt });
-    toast.success("Language & region saved on this device");
   };
 
   return (
@@ -480,20 +468,20 @@ function SettingsPage() {
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <ThemeSwatch
                     label="Light"
-                    active={theme === "light"}
-                    onClick={() => theme === "dark" && toggle()}
+                    active={preference === "light"}
+                    onClick={() => setPreference("light")}
                     preview="bg-white text-slate-900 border-slate-200"
                   />
                   <ThemeSwatch
                     label="Dark"
-                    active={theme === "dark"}
-                    onClick={() => theme === "light" && toggle()}
+                    active={preference === "dark"}
+                    onClick={() => setPreference("dark")}
                     preview="bg-slate-900 text-slate-100 border-slate-700"
                   />
                   <ThemeSwatch
                     label="System"
-                    active={false}
-                    onClick={() => toast.info("Uses your OS preference")}
+                    active={preference === "system"}
+                    onClick={() => setPreference("system")}
                     preview="bg-gradient-to-br from-white to-slate-800 text-slate-500 border-slate-300"
                   />
                 </div>
@@ -506,11 +494,13 @@ function SettingsPage() {
                     <button
                       key={a.key}
                       onClick={() => setAccent(a.key)}
-                      aria-label={a.key}
+                      aria-label={`${a.key} accent`}
+                      aria-pressed={accent === a.key}
                       className={cn(
-                        "h-10 w-10 rounded-full bg-gradient-to-br shadow-soft ring-offset-2 ring-offset-background transition-all hover:scale-110",
+                        "h-10 w-10 rounded-full bg-gradient-to-br shadow-soft transition-all hover:scale-110",
                         a.cls,
-                        accent === a.key && "ring-2 ring-foreground",
+                        // An outline, not a ring: shadow-soft would override a ring's box-shadow.
+                        accent === a.key && "outline-2 outline-offset-2 outline-foreground",
                       )}
                     />
                   ))}
@@ -535,14 +525,9 @@ function SettingsPage() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-border/60 pt-4">
-                <Button
-                  onClick={saveAppearance}
-                  className="bg-gradient-primary text-primary-foreground"
-                >
-                  Save changes
-                </Button>
-              </div>
+              <p className="border-t border-border/60 pt-4 text-xs text-muted-foreground">
+                Changes apply straight away and are remembered on this device.
+              </p>
             </CardContent>
           </Card>
         </TabsContent>
@@ -552,41 +537,9 @@ function SettingsPage() {
           <Card className="shadow-soft">
             <CardHeader>
               <CardTitle className="font-display">Language & Region</CardTitle>
-              <CardDescription>
-                Set your default language, timezone, and date format.
-              </CardDescription>
+              <CardDescription>Choose how dates are shown across PulseCRM.</CardDescription>
             </CardHeader>
-            <CardContent className="grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-2 sm:col-span-2">
-                <Label>Language</Label>
-                <Select value={lang} onValueChange={setLang}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {languages.map((l) => (
-                      <SelectItem key={l.code} value={l.code}>
-                        {l.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Timezone</Label>
-                <Select value={tz} onValueChange={setTz}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {timezones.map((z) => (
-                      <SelectItem key={z} value={z}>
-                        {z}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <CardContent className="max-w-md space-y-4">
               <div className="space-y-2">
                 <Label>Date format</Label>
                 <Select value={dateFmt} onValueChange={setDateFmt}>
@@ -594,21 +547,19 @@ function SettingsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="MMM D, YYYY">Jul 9, 2026</SelectItem>
-                    <SelectItem value="DD/MM/YYYY">09/07/2026</SelectItem>
-                    <SelectItem value="MM/DD/YYYY">07/09/2026</SelectItem>
-                    <SelectItem value="YYYY-MM-DD">2026-07-09</SelectItem>
+                    {DATE_FORMATS.map((f) => (
+                      <SelectItem key={f} value={f}>
+                        {formatDate("2026-07-09", f)}
+                        <span className="ml-2 text-xs text-muted-foreground">{f}</span>
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="sm:col-span-2 flex justify-end gap-2 border-t border-border/60 pt-4">
-                <Button
-                  onClick={saveLocale}
-                  className="bg-gradient-primary text-primary-foreground"
-                >
-                  Save changes
-                </Button>
-              </div>
+              <p className="border-t border-border/60 pt-4 text-xs text-muted-foreground">
+                PulseCRM is in English. Times are shown exactly as they were entered, in your local
+                time. Your choice is remembered on this device.
+              </p>
             </CardContent>
           </Card>
         </TabsContent>

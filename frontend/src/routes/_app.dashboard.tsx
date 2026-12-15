@@ -58,6 +58,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+/** Short rupee labels for chart axes: ₹950, ₹12K, ₹1.2L, ₹3Cr. */
+function compactMoney(v: number) {
+  if (v >= 1e7) return `₹${+(v / 1e7).toFixed(1)}Cr`;
+  if (v >= 1e5) return `₹${+(v / 1e5).toFixed(1)}L`;
+  if (v >= 1e3) return `₹${+(v / 1e3).toFixed(1)}K`;
+  return `₹${v}`;
+}
+
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — PulseCRM" }] }),
   component: DashboardPage,
@@ -479,12 +487,24 @@ function DashboardPage() {
           </CardHeader>
           <CardContent className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={dashboard.leadFunnel}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="name" stroke="var(--muted-foreground)" fontSize={11} interval={0} />
-                <YAxis stroke="var(--muted-foreground)" fontSize={12} allowDecimals={false} />
+              <BarChart data={dashboard.leadFunnel} layout="vertical" margin={{ left: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
+                <XAxis
+                  type="number"
+                  stroke="var(--muted-foreground)"
+                  fontSize={12}
+                  allowDecimals={false}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  stroke="var(--muted-foreground)"
+                  fontSize={11}
+                  width={86}
+                  interval={0}
+                />
                 <Tooltip contentStyle={tooltipStyle} formatter={(v) => [Number(v ?? 0), "Leads"]} />
-                <Bar dataKey="value" fill="var(--chart-2)" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="value" fill="var(--chart-2)" radius={[0, 8, 8, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -503,7 +523,12 @@ function DashboardPage() {
               <LineChart data={dashboard.monthlySales}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="m" stroke="var(--muted-foreground)" fontSize={12} />
-                <YAxis stroke="var(--muted-foreground)" fontSize={12} />
+                <YAxis
+                  stroke="var(--muted-foreground)"
+                  fontSize={12}
+                  width={64}
+                  tickFormatter={(v: number) => compactMoney(v)}
+                />
                 <Tooltip
                   contentStyle={tooltipStyle}
                   formatter={(v) => [formatMoney(Number(v ?? 0)), "Revenue"]}

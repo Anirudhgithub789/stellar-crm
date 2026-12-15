@@ -1,25 +1,57 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { applyAppearance, loadAppearance } from "@/lib/appearance";
 
 type Theme = "light" | "dark";
-const ThemeContext = createContext<{ theme: Theme; toggle: () => void } | undefined>(undefined);
+export type ThemePreference = Theme | "system";
+
+interface ThemeContextValue {
+  /** The theme actually shown. */
+  theme: Theme;
+  /** What the user picked: light, dark, or follow the operating system. */
+  preference: ThemePreference;
+  setPreference: (p: ThemePreference) => void;
+  /** Switch between light and dark (used by the top bar button). */
+  toggle: () => void;
+}
+
+const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
+const STORAGE_KEY = "crm_theme";
+
+const systemTheme = (): Theme =>
+  typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [preference, setPreference] = useState<ThemePreference>("light");
+  const [system, setSystem] = useState<Theme>("light");
 
   useEffect(() => {
-    const saved = (localStorage.getItem("crm_theme") as Theme | null) ?? "light";
-    setTheme(saved);
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === "light" || saved === "dark" || saved === "system") setPreference(saved);
+    setSystem(systemTheme());
+    applyAppearance(loadAppearance());
+
+    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+    const onChange = () => setSystem(systemTheme());
+    media?.addEventListener?.("change", onChange);
+    return () => media?.removeEventListener?.("change", onChange);
   }, []);
 
+  const theme: Theme = preference === "system" ? system : preference;
+
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle("dark", theme === "dark");
-    localStorage.setItem("crm_theme", theme);
-  }, [theme]);
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    localStorage.setItem(STORAGE_KEY, preference);
+  }, [theme, preference]);
 
-  const toggle = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
+  const toggle = () => setPreference(theme === "dark" ? "light" : "dark");
 
-  return <ThemeContext.Provider value={{ theme, toggle }}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={{ theme, preference, setPreference, toggle }}>
+      {children}
+    </ThemeContext.Provider>
+  );
 }
 
 export function useTheme() {

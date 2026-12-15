@@ -73,6 +73,16 @@ const statusTone: Record<LeadStatus, string> = {
   Lost: "bg-destructive/15 text-destructive",
 };
 
+// Written out in full so Tailwind generates every class.
+const statusDot: Record<LeadStatus, string> = {
+  New: "bg-primary",
+  Contacted: "bg-chart-2",
+  Qualified: "bg-chart-3",
+  "Proposal Sent": "bg-warning",
+  Won: "bg-success",
+  Lost: "bg-destructive",
+};
+
 const emptyLead = (): Omit<LeadRow, "id"> => ({
   name: "",
   company: "",
@@ -339,9 +349,7 @@ function LeadsPage() {
               >
                 <div className="mb-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span
-                      className={`h-2.5 w-2.5 rounded-full ${statusTone[status].split(" ")[0].replace("/15", "")}`}
-                    />
+                    <span className={`h-2.5 w-2.5 rounded-full ${statusDot[status]}`} />
                     <p className="text-sm font-semibold">{status}</p>
                   </div>
                   <Badge variant="secondary">{items.length}</Badge>
@@ -545,7 +553,7 @@ function LeadsPage() {
         open={!!editing}
         onClose={() => setEditing(null)}
         title="Edit Lead"
-        description={editing?.id}
+        description={editing ? `${editing.name} · Lead #${editing.id}` : undefined}
         form={form}
         setForm={setForm}
         onSubmit={saveEdit}

@@ -1,32 +1,36 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { KeyRound, Loader2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { authService } from "@/services/auth";
+import { authService, RESET_CODE_KEY } from "@/services/auth";
 import { apiError } from "@/services/api";
 
-type Search = { email?: string; otp?: string };
+type Search = { email?: string };
 
 export const Route = createFileRoute("/auth/reset")({
   head: () => ({ meta: [{ title: "Reset password — PulseCRM" }] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     email: typeof s.email === "string" ? s.email : undefined,
-    otp:
-      typeof s.otp === "string"
-        ? s.otp
-        : typeof s.otp === "number"
-          ? String(s.otp).padStart(6, "0")
-          : undefined,
   }),
   component: ResetPage,
 });
 
 function ResetPage() {
-  const { email, otp } = Route.useSearch();
+  const { email } = Route.useSearch();
   const navigate = useNavigate();
+  // The verified code is handed over by the previous step in session storage, not the URL.
+  const [otp, setOtp] = useState<string>();
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(RESET_CODE_KEY) ?? "null");
+      if (saved?.email === email && typeof saved.otp === "string") setOtp(saved.otp);
+    } catch {
+      /* no saved code: the submit handler sends the user back to request one */
+    }
+  }, [email]);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<{ password?: string; confirm?: string }>({});
@@ -51,6 +55,7 @@ function ResetPage() {
     setLoading(true);
     try {
       await authService.resetPassword(email, otp, password);
+      sessionStorage.removeItem(RESET_CODE_KEY);
       toast.success("Password updated — please sign in");
       navigate({ to: "/auth/login" });
     } catch (err) {

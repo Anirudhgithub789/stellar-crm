@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { RESET_CODE_KEY } from "@/services/auth";
 import { authService } from "@/services/auth";
 import { apiError } from "@/services/api";
 
@@ -38,7 +39,9 @@ function OtpPage() {
     try {
       await authService.verifyOtp(email, code);
       toast.success("Code verified");
-      navigate({ to: "/auth/reset", search: { email, otp: code } });
+      // Keep the code out of the address bar (and browser history): hand it over in session storage.
+      sessionStorage.setItem(RESET_CODE_KEY, JSON.stringify({ email, otp: code }));
+      navigate({ to: "/auth/reset", search: { email } });
     } catch (err) {
       toast.error(apiError(err, "Could not verify the code"));
     } finally {

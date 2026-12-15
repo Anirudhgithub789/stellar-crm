@@ -24,7 +24,14 @@ import { dealStages, stageTone, type DealStage } from "@/data/deals";
 import { meetingTypes, type MeetingType } from "@/data/meetings";
 import { customersService, dealsService, meetingsService } from "@/services/crm";
 import { apiError } from "@/services/api";
-import { formatMoney, initials, matchOption, parseLocal, timeAgo } from "@/lib/normalize";
+import {
+  formatDate,
+  formatMoney,
+  initials,
+  matchOption,
+  parseLocal,
+  timeAgo,
+} from "@/lib/normalize";
 
 export const Route = createFileRoute("/_app/customers/$id")({
   head: ({ params }) => ({ meta: [{ title: `Customer ${params.id} — PulseCRM` }] }),
@@ -56,17 +63,12 @@ type CustomerMeeting = {
 };
 type Activity = { at: string; who: string; what: string; tone: "success" | "primary" | "muted" };
 
+/** Date in the user's chosen format, plus the time, e.g. "Dec 16, 2026, 3:00 PM". */
 const formatWhen = (value: string) => {
   const d = parseLocal(value);
-  return d
-    ? d.toLocaleString(undefined, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : "—";
+  if (!d) return "—";
+  const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return `${formatDate(value)}, ${time}`;
 };
 
 function CustomerDetail() {
@@ -149,8 +151,8 @@ function CustomerDetail() {
     if (customer.createdAt)
       list.push({
         at: customer.createdAt,
-        who: "System",
-        what: "added this customer",
+        who: "",
+        what: "Customer added to the CRM",
         tone: "muted",
       });
     deals.forEach((d) => {
@@ -221,7 +223,7 @@ function CustomerDetail() {
             </a>
           </Button>
           <Button asChild size="sm" className="bg-gradient-primary text-primary-foreground">
-            <Link to="/customers" search={{ q: customer.email }}>
+            <Link to="/customers" search={{ edit: String(customer.id) }}>
               <Pencil className="mr-2 h-4 w-4" /> Edit
             </Link>
           </Button>
@@ -341,7 +343,8 @@ function CustomerDetail() {
                           </div>
                           <div className="min-w-0 pb-3">
                             <p className="text-sm">
-                              <span className="font-semibold">{a.who}</span> {a.what}
+                              {a.who && <span className="font-semibold">{a.who} </span>}
+                              {a.what}
                             </p>
                             <p className="text-xs text-muted-foreground">{timeAgo(a.at)}</p>
                           </div>
@@ -371,7 +374,7 @@ function CustomerDetail() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{d.title}</p>
                         <p className="truncate text-xs text-muted-foreground">
-                          #{d.id} · Expected close {d.closeDate || "—"}
+                          Expected close {formatDate(d.closeDate)}
                         </p>
                       </div>
                       <div className="text-right">

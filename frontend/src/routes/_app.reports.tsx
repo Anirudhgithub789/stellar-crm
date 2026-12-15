@@ -59,14 +59,15 @@ export const Route = createFileRoute("/_app/reports")({
   component: ReportsPage,
 });
 
-const pieColors = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-  "var(--destructive)",
-];
+// Fixed colour per stage, so Won is always green and Lost always red.
+const stageColors: Record<string, string> = {
+  New: "var(--chart-1)",
+  Qualified: "var(--chart-2)",
+  Proposal: "var(--chart-5)",
+  Negotiation: "var(--chart-4)",
+  Won: "var(--success)",
+  Lost: "var(--destructive)",
+};
 const radialColors = [
   "var(--chart-1)",
   "var(--chart-3)",
@@ -224,7 +225,7 @@ function ReportsPage() {
       ...employee,
       value: maxRevenue ? Math.round((employee.revenue / maxRevenue) * 100) : 0,
     }));
-  }, [employees, deals]);
+  }, [employees, wonDeals]);
   const customerGrowth = useMemo(() => {
     const months = [
       "Jan",
@@ -313,7 +314,10 @@ function ReportsPage() {
     };
 
     deals.forEach((deal) => {
-      const key = deal.stage?.toUpperCase();
+      const key = String(deal.stage ?? "")
+        .trim()
+        .toUpperCase()
+        .replace(/[\s-]+/g, "_");
       const stage = stageMap[key];
 
       if (stage) {
@@ -445,7 +449,7 @@ function ReportsPage() {
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <StatCard
-            label={range === "monthly" ? "Won Revenue (this year)" : "Won Revenue (6 years)"}
+            label={range === "monthly" ? "Won This Year" : "Won (6 years)"}
             value={formatMoney(totals.rev)}
             icon={DollarSign}
             tone="primary"
@@ -474,7 +478,11 @@ function ReportsPage() {
             <TabsTrigger value="performance">Employee Performance</TabsTrigger>
           </TabsList>
 
-          <TabsContent forceMount value="revenue" className="mt-4 space-y-4 print:block">
+          <TabsContent
+            forceMount
+            value="revenue"
+            className="mt-4 space-y-4 data-[state=inactive]:hidden print:block!"
+          >
             <Card className="shadow-soft">
               <CardHeader className="flex-row items-center justify-between space-y-0">
                 <div>
@@ -532,7 +540,7 @@ function ReportsPage() {
           <TabsContent
             forceMount
             value="sales"
-            className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 print:block"
+            className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 data-[state=inactive]:hidden print:block!"
           >
             <Card className="shadow-soft">
               <CardHeader>
@@ -549,8 +557,8 @@ function ReportsPage() {
                       outerRadius={110}
                       paddingAngle={3}
                     >
-                      {salesByStage.map((_, i) => (
-                        <Cell key={i} fill={pieColors[i % pieColors.length]} />
+                      {salesByStage.map((entry) => (
+                        <Cell key={entry.name} fill={stageColors[entry.name] ?? "var(--chart-1)"} />
                       ))}
                     </Pie>
                     <Tooltip
@@ -575,7 +583,7 @@ function ReportsPage() {
                   <BarChart data={wonLost}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis dataKey="name" stroke="var(--muted-foreground)" fontSize={12} />
-                    <YAxis stroke="var(--muted-foreground)" fontSize={12} />
+                    <YAxis stroke="var(--muted-foreground)" fontSize={12} allowDecimals={false} />
                     <Tooltip
                       contentStyle={{
                         background: "var(--popover)",
@@ -597,7 +605,11 @@ function ReportsPage() {
             </Card>
           </TabsContent>
 
-          <TabsContent forceMount value="leads" className="mt-4 print:block">
+          <TabsContent
+            forceMount
+            value="leads"
+            className="mt-4 data-[state=inactive]:hidden print:block!"
+          >
             <Card className="shadow-soft">
               <CardHeader>
                 <CardTitle className="font-display">Lead → Customer Conversion</CardTitle>
@@ -607,7 +619,7 @@ function ReportsPage() {
                   <LineChart data={conversion}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis dataKey="m" stroke="var(--muted-foreground)" fontSize={12} />
-                    <YAxis stroke="var(--muted-foreground)" fontSize={12} />
+                    <YAxis stroke="var(--muted-foreground)" fontSize={12} allowDecimals={false} />
                     <Tooltip
                       contentStyle={{
                         background: "var(--popover)",
@@ -638,7 +650,11 @@ function ReportsPage() {
             </Card>
           </TabsContent>
 
-          <TabsContent forceMount value="customers" className="mt-4 print:block">
+          <TabsContent
+            forceMount
+            value="customers"
+            className="mt-4 data-[state=inactive]:hidden print:block!"
+          >
             <Card className="shadow-soft">
               <CardHeader>
                 <CardTitle className="font-display">Customer Growth & Churn</CardTitle>
@@ -654,7 +670,7 @@ function ReportsPage() {
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis dataKey="m" stroke="var(--muted-foreground)" fontSize={12} />
-                    <YAxis stroke="var(--muted-foreground)" fontSize={12} />
+                    <YAxis stroke="var(--muted-foreground)" fontSize={12} allowDecimals={false} />
                     <Tooltip
                       contentStyle={{
                         background: "var(--popover)",
@@ -686,7 +702,7 @@ function ReportsPage() {
           <TabsContent
             forceMount
             value="performance"
-            className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3 print:block"
+            className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3 data-[state=inactive]:hidden print:block!"
           >
             <Card className="shadow-soft lg:col-span-2">
               <CardHeader>

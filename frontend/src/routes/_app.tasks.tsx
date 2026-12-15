@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useAuth } from "@/context/AuthContext";
 import { useEffect, useMemo, useState } from "react";
 import { tasksService } from "@/services/crm";
 import { apiError } from "@/services/api";
 import { useEmployeeOptions, type Option } from "@/hooks/use-crm-options";
-import { matchOption, localISODate } from "@/lib/normalize";
+import { matchOption, formatDate, localISODate } from "@/lib/normalize";
 import {
   Plus,
   Pencil,
@@ -53,6 +54,10 @@ const statusToApi: Record<TaskStatus, string> = {
   Completed: "COMPLETED",
 };
 
+/** The signed-in user if they are in the list, otherwise the first person. */
+const defaultOwner = (list: { id: string }[], meId?: string) =>
+  (list.find((e) => e.id === meId) ?? list[0])?.id ?? "";
+
 export const Route = createFileRoute("/_app/tasks")({
   head: () => ({ meta: [{ title: "Tasks — PulseCRM" }] }),
   component: TasksPage,
@@ -83,6 +88,7 @@ const empty = (): Omit<TaskRow, "id"> => ({
 function TasksPage() {
   const [rows, setRows] = useState<TaskRow[]>([]);
   const { options: employees } = useEmployeeOptions();
+  const { user } = useAuth();
 
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<TaskRow | null>(null);
@@ -122,7 +128,11 @@ function TasksPage() {
   }, [rows]);
 
   const openAdd = (statusOverride?: TaskStatus) => {
-    setForm({ ...empty(), status: statusOverride ?? "Todo", assignedToId: employees[0]?.id ?? "" });
+    setForm({
+      ...empty(),
+      status: statusOverride ?? "Todo",
+      assignedToId: defaultOwner(employees, user?.id),
+    });
     setAddOpen(true);
   };
   const openEdit = (t: TaskRow) => {
@@ -337,7 +347,7 @@ function TasksPage() {
                         <User className="h-3 w-3" /> {t.assignedTo}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <CalIcon className="h-3 w-3" /> {t.dueDate}
+                        <CalIcon className="h-3 w-3" /> {formatDate(t.dueDate)}
                       </span>
                     </div>
                     <div className="mt-2 flex justify-end gap-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
@@ -385,7 +395,7 @@ function TasksPage() {
         open={!!editing}
         onClose={() => setEditing(null)}
         title="Edit Task"
-        description={editing?.id}
+        description={editing ? `${editing.title} · Task #${editing.id}` : undefined}
         form={form}
         setForm={setForm}
         onSubmit={saveEdit}
@@ -397,7 +407,7 @@ function TasksPage() {
         open={!!viewing}
         onClose={() => setViewing(null)}
         title={viewing?.title ?? "Task"}
-        description={viewing?.id}
+        description={viewing ? `Task #${viewing.id}` : undefined}
       >
         {viewing && (
           <div className="space-y-4">
@@ -411,7 +421,7 @@ function TasksPage() {
                 {viewing.priority} priority
               </span>
               <Badge variant="secondary">{viewing.status}</Badge>
-              <Badge variant="secondary">Due {viewing.dueDate}</Badge>
+              <Badge variant="secondary">Due {formatDate(viewing.dueDate)}</Badge>
             </div>
             {viewing.description && (
               <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
@@ -428,7 +438,7 @@ function TasksPage() {
               <Field
                 label="Due date"
                 icon={<CalIcon className="h-4 w-4" />}
-                value={viewing.dueDate}
+                value={formatDate(viewing.dueDate)}
               />
               {viewing.relatedTo && (
                 <Field
