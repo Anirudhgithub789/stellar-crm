@@ -1,3 +1,4 @@
 .test-accounts.local
 *.log
-backend/config/
+backend/config/*
+!backend/config/application.properties.example

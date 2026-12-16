@@ -1,0 +1,5 @@
+# Copy this file to application.properties in this folder and fill in your own values.
+# Git ignores application.properties here, so your password and secret stay on your computer.
+spring.datasource.password=your-local-mysql-password
+# Any random text of at least 32 characters.
+app.jwt.secret=replace-with-a-long-random-secret-of-32-or-more-characters
