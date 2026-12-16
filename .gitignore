@@ -1,2 +1,3 @@
 .test-accounts.local
 *.log
+backend/config/
