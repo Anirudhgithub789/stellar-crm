@@ -1,4 +1,5 @@
-import { motion, useSpring, type HTMLMotionProps, type Variants } from "framer-motion";
+import { animate, motion, useSpring, type HTMLMotionProps, type Variants } from "framer-motion";
+import { useEffect, useRef } from "react";
 import { SPRING_SOFT, itemVariants } from "./motion-presets";
 import { cn } from "@/lib/utils";
 
@@ -80,5 +81,47 @@ export function Magnetic({
     >
       {children}
     </motion.span>
+  );
+}
+
+/**
+ * CountUp: rolls a figure such as "4", "₹1,20,000" or "₹2.5L" up from zero once, keeping its
+ * prefix, suffix, decimals and grouping. Shows the final text at once under reduced motion.
+ */
+export function CountUp({ value, className }: { value: string; className?: string }) {
+  const m = value.match(/^(\D*?)(-?[\d,]*\.?\d+)(.*)$/);
+  const ref = useRef<HTMLSpanElement>(null);
+  const target = m ? parseFloat(m[2].replace(/,/g, "")) : NaN;
+  const decimals = m && m[2].includes(".") ? m[2].split(".")[1].length : 0;
+  const grouped = !!m && m[2].includes(",");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !m || !Number.isFinite(target)) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.textContent = value;
+      return;
+    }
+    const fmt = (n: number) =>
+      m[1] +
+      (grouped
+        ? n.toLocaleString("en-IN", {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals,
+          })
+        : n.toFixed(decimals)) +
+      m[3];
+    const controls = animate(0, target, {
+      duration: Math.min(1.6, 0.7 + Math.log10(Math.abs(target) + 1) * 0.25),
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (n) => (el.textContent = fmt(n)),
+    });
+    return () => controls.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  // The final value is in the markup, so screen readers and no-JS renders read the real figure.
+  return (
+    <span ref={ref} className={className}>
+      {value}
+    </span>
   );
 }

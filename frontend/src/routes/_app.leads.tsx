@@ -274,11 +274,7 @@ function LeadsPage() {
         description="Track and move leads through your pipeline."
         actions={
           <>
-            <div
-              role="group"
-              aria-label="Board view"
-              className="flex rounded-md border border-border bg-muted p-0.5"
-            >
+            <div role="group" aria-label="Board view" className="glass flex rounded-md p-0.5">
               {(
                 [
                   ["kanban", "Kanban", LayoutGrid],
@@ -351,7 +347,7 @@ function LeadsPage() {
                 onDragLeave={() => setDragOver((s) => (s === status ? null : s))}
                 onDrop={() => onDrop(status)}
                 className={cn(
-                  "flex min-h-[240px] flex-col rounded-xl border border-border bg-muted/50 p-3 transition-colors sm:w-[264px] sm:shrink-0 sm:snap-start",
+                  "glass flex min-h-[240px] flex-col rounded-xl p-3 transition-colors sm:w-[264px] sm:shrink-0 sm:snap-start",
                   dragOver === status && "border-primary bg-primary/5",
                 )}
               >
@@ -376,7 +372,7 @@ function LeadsPage() {
                       onDragStart={() => setDragging(l.id)}
                       onDragEnd={() => setDragging(null)}
                       className={cn(
-                        "group cursor-grab rounded-xl border border-border/60 bg-card p-3 shadow-soft transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-glow active:cursor-grabbing",
+                        "group cursor-grab rounded-xl border border-border/60 bg-card/70 p-3 shadow-soft transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-glow active:cursor-grabbing",
                         dragging === l.id && "opacity-40",
                       )}
                     >

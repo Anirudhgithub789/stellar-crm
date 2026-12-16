@@ -773,7 +773,7 @@ function ReportsPage() {
           </TabsContent>
         </Tabs>
 
-        <p className="mt-6 text-center text-xs text-muted-foreground print:hidden">
+        <p className="glass mx-auto mt-6 w-fit max-w-full rounded-full px-4 py-2 text-center text-xs text-muted-foreground print:hidden">
           <Download className="mr-1 inline h-3 w-3" /> Use Export CSV for a spreadsheet file, Export
           PDF for print/save.
         </p>

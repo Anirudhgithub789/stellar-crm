@@ -282,7 +282,7 @@ function TasksPage() {
               onDragLeave={() => setDragOver((s) => (s === status ? null : s))}
               onDrop={() => onDrop(status)}
               className={cn(
-                "flex min-h-[300px] flex-col rounded-2xl border border-border/60 bg-gradient-to-b p-3 transition-colors",
+                "glass flex min-h-[300px] flex-col rounded-2xl p-3 transition-colors",
                 columnAccent[status],
                 dragOver === status && "border-primary ring-2 ring-primary/30",
               )}
@@ -317,7 +317,7 @@ function TasksPage() {
                     onDragStart={() => setDragging(t.id)}
                     onDragEnd={() => setDragging(null)}
                     className={cn(
-                      "group relative cursor-grab overflow-hidden rounded-xl border border-border/60 bg-card p-3 pl-4 shadow-soft transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-glow active:cursor-grabbing",
+                      "group relative cursor-grab overflow-hidden rounded-xl border border-border/60 bg-card/70 p-3 pl-4 shadow-soft transition-[color,background-color,border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:shadow-glow active:cursor-grabbing",
                       dragging === t.id && "opacity-40",
                     )}
                   >

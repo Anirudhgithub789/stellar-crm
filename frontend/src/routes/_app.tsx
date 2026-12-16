@@ -40,7 +40,7 @@ function AppLayout() {
 
   return (
     <div className="flex min-h-dvh w-full">
-      <FluidBackground intensity="calm" />
+      <FluidBackground intensity="bold" />
       <a
         href="#main"
         className="sr-only z-[200] rounded-md bg-foreground px-4 py-2 text-background focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
@@ -89,7 +89,7 @@ function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <AppTopbar menuOpen={mobileOpen} onMenuClick={() => setMobileOpen(true)} />
-        <main id="main" tabIndex={-1} className="flex-1 outline-none">
+        <main id="main" tabIndex={-1} className="main-veil relative isolate flex-1 outline-none">
           <div className="mx-auto w-full max-w-[1320px] px-4 py-6 md:px-8 md:py-8">
             <PageTransition id={pathname}>
               <Outlet />

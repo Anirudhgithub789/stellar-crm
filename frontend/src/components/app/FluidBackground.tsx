@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
   place when WebGL2 or float render targets are unavailable.
 */
 
-type Intensity = "vivid" | "calm";
+type Intensity = "vivid" | "bold" | "calm";
 
 const PRESETS = {
   vivid: {
@@ -28,6 +28,34 @@ const PRESETS = {
     radius: 0.0032,
     dyeAmount: 0.6,
     drift: 1,
+    emitters: 2,
+    ceiling: 1,
+    relief: 1,
+    saturation: 1.15,
+    parallax: 14,
+    pressureIters: 18,
+    canvasScale: 0.75,
+  },
+  // Behind the CRM: bold, colourful and always moving, but its brightness is capped so the
+  // white text on the translucent glass above it keeps 4.5:1.
+  bold: {
+    opacity: 1,
+    simRes: 96,
+    dyeRes: 448,
+    dyeFade: 1.05,
+    velFade: 0.2,
+    curl: 30,
+    splatForce: 4600,
+    radius: 0.0042,
+    dyeAmount: 0.8,
+    drift: 1.5,
+    emitters: 3,
+    ceiling: 0.75,
+    relief: 0.3,
+    saturation: 1.6,
+    parallax: 18,
+    pressureIters: 12,
+    canvasScale: 0.5,
   },
   calm: {
     opacity: 0.28,
@@ -40,6 +68,13 @@ const PRESETS = {
     radius: 0.0045,
     dyeAmount: 0.55,
     drift: 0.6,
+    emitters: 2,
+    ceiling: 1,
+    relief: 1,
+    saturation: 1,
+    parallax: 0,
+    pressureIters: 16,
+    canvasScale: 0.5,
   },
 } as const;
 
@@ -150,14 +185,17 @@ void main() { o = value * texture(uTexture, vUv); }`,
   // Tone-mapped dye with a soft relief light from its gradient: the "smoke" sheen.
   display: `${HEAD}
 uniform sampler2D uDye;
-uniform float alpha;
+uniform float alpha, ceiling, relief, saturation;
 void main() {
   vec3 c = texture(uDye, vUv).rgb;
   float dx = length(texture(uDye, vR).rgb) - length(texture(uDye, vL).rgb);
   float dy = length(texture(uDye, vT).rgb) - length(texture(uDye, vB).rgb);
   vec3 n = normalize(vec3(dx, dy, 0.35));
-  float light = clamp(dot(n, normalize(vec3(-0.4, 0.6, 1.0))) + 0.25, 0.75, 1.15);
+  float light = mix(1.0, clamp(dot(n, normalize(vec3(-0.4, 0.6, 1.0))) + 0.25, 0.75, 1.15), relief);
   c = 1.0 - exp(-c * 1.5);
+  // Restore the colour that tone mapping washes out, around constant brightness.
+  float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = clamp(mix(vec3(luma), c, saturation), 0.0, 1.0) * ceiling;
   c *= light;
   float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0);
   o = vec4(c, a) * alpha;
@@ -296,8 +334,8 @@ export function FluidBackground({
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const w = Math.max(1, Math.floor(window.innerWidth * dpr * 0.75));
-      const h = Math.max(1, Math.floor(window.innerHeight * dpr * 0.75));
+      const w = Math.max(1, Math.floor(window.innerWidth * dpr * cfg.canvasScale));
+      const h = Math.max(1, Math.floor(window.innerHeight * dpr * cfg.canvasScale));
       if (canvas.width === w && canvas.height === h) return false;
       canvas.width = w;
       canvas.height = h;
@@ -331,9 +369,11 @@ export function FluidBackground({
     let palette: [number, number, number][] = [];
     const readPalette = () => {
       const cs = getComputedStyle(document.documentElement);
-      palette = ["--fluid-1", "--fluid-2", "--fluid-3", "--fluid-4"].map((v) =>
-        hexToRgb(cs.getPropertyValue(v) || "#f0a04b"),
-      );
+      palette = ["--fluid-1", "--fluid-2", "--fluid-3", "--fluid-4", "--fluid-5"]
+        .map((v) => cs.getPropertyValue(v).trim())
+        .filter(Boolean)
+        .map(hexToRgb);
+      if (!palette.length) palette = [hexToRgb("#f0a04b")];
     };
     readPalette();
     const themeWatch = new MutationObserver(readPalette);
@@ -399,7 +439,7 @@ export function FluidBackground({
 
       u = program(P.pressure, vt);
       gl.uniform1i(u.uDivergence, bind(1, divergence.tex));
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < cfg.pressureIters; i++) {
         gl.uniform1i(u.uPressure, bind(0, pressure.read.tex));
         draw(pressure.write);
         pressure.swap();
@@ -440,6 +480,10 @@ export function FluidBackground({
       const u = program(P.display, [1 / dye.w, 1 / dye.h]);
       gl.uniform1i(u.uDye, bind(0, dye.read.tex));
       gl.uniform1f(u.alpha, 1);
+      // Phones show the ribbons larger relative to the text, so they get a lower cap.
+      gl.uniform1f(u.ceiling, small() ? cfg.ceiling * 0.8 : cfg.ceiling);
+      gl.uniform1f(u.relief, cfg.relief);
+      gl.uniform1f(u.saturation, cfg.saturation);
       draw(null);
     };
 
@@ -448,7 +492,8 @@ export function FluidBackground({
     const emitters = [
       { ax: 0.32, ay: 0.26, fx: 0.11, fy: 0.07, ph: 0 },
       { ax: 0.28, ay: 0.3, fx: 0.08, fy: 0.13, ph: 2.1 },
-    ];
+      { ax: 0.38, ay: 0.22, fx: 0.06, fy: 0.09, ph: 4.2 },
+    ].slice(0, cfg.emitters);
     const pos = (e: (typeof emitters)[number], time: number) => [
       0.5 + e.ax * Math.sin(time * e.fx * 6.283 + e.ph),
       0.5 + e.ay * Math.sin(time * e.fy * 6.283 + e.ph * 1.7),
@@ -465,13 +510,13 @@ export function FluidBackground({
           y,
           (x - px) * k,
           (y - py) * k,
-          nextColour(cfg.dyeAmount * 0.045),
+          nextColour(cfg.dyeAmount * (intensity === "bold" ? 0.08 : 0.045)),
           cfg.radius * 1.6,
         );
       }
       burstIn -= dt;
       if (burstIn <= 0) {
-        burstIn = intensity === "vivid" ? 2.2 + Math.random() * 1.5 : 4 + Math.random() * 3;
+        burstIn = intensity === "calm" ? 4 + Math.random() * 3 : 1.8 + Math.random() * 1.4;
         const x = 0.15 + Math.random() * 0.7;
         const y = 0.15 + Math.random() * 0.7;
         const a = Math.random() * 6.283;
@@ -508,7 +553,13 @@ export function FluidBackground({
       x: e.clientX / window.innerWidth,
       y: 1 - e.clientY / window.innerHeight,
     });
+    let tx = 0,
+      ty = 0,
+      cx = 0,
+      cy = 0;
     const onMove = (e: PointerEvent) => {
+      tx = (0.5 - e.clientX / window.innerWidth) * cfg.parallax;
+      ty = (0.5 - e.clientY / window.innerHeight) * cfg.parallax;
       if (reduce.matches) return;
       const p = toUv(e);
       if (last) {
@@ -564,6 +615,17 @@ export function FluidBackground({
       }
       step(dt);
       render();
+      if (cfg.parallax) {
+        const sy = Math.max(-cfg.parallax, Math.min(cfg.parallax, -window.scrollY * 0.04));
+        const nx = cx + (tx - cx) * 0.06;
+        const ny = cy + (ty + sy - cy) * 0.06;
+        // Only touch the style while the layer is still moving.
+        if (Math.abs(nx - cx) + Math.abs(ny - cy) > 0.02) {
+          cx = nx;
+          cy = ny;
+          canvas.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0) scale(1.05)`;
+        }
+      }
     };
     const start = () => {
       if (running || document.hidden) return;

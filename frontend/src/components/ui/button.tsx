@@ -14,7 +14,7 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-[color-mix(in_srgb,var(--destructive)_86%,var(--foreground))]",
         outline:
-          "border border-input bg-card hover:border-foreground/40 hover:bg-muted hover:text-accent-foreground",
+          "border border-input bg-card/45 backdrop-blur-md hover:border-foreground/40 hover:bg-card/70 hover:text-accent-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_srgb,var(--secondary)_86%,var(--foreground))]",
         ghost: "hover:bg-accent hover:text-accent-foreground",

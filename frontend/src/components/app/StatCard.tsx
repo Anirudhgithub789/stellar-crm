@@ -1,6 +1,7 @@
 import { CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion";
 import { itemVariants } from "./motion-presets";
+import { CountUp } from "./motion";
 import { SkeletonBar } from "./Skeletons";
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
@@ -34,13 +35,17 @@ export function StatCard({
   return (
     <motion.div
       variants={itemVariants}
-      whileHover={{ y: -3, transition: { duration: 0.18 } }}
+      whileHover={{
+        y: -6,
+        scale: 1.015,
+        transition: { type: "spring", stiffness: 300, damping: 20 },
+      }}
       className="glass group relative min-w-0 overflow-hidden rounded-xl text-card-foreground transition-shadow duration-200 hover:shadow-lift"
     >
       <span
         aria-hidden
         className={cn(
-          "pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-[0.14] blur-2xl transition-opacity duration-300 group-hover:opacity-25",
+          "pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-[0.18] blur-2xl transition-opacity duration-300 group-hover:opacity-40",
           toneDot[tone],
         )}
       />
@@ -58,7 +63,7 @@ export function StatCard({
             <SkeletonBar className="h-6 w-20 sm:h-7" />
           ) : (
             <p className="font-display text-[24px] font-medium sm:text-[28px] leading-none tracking-[-0.03em] tabular-nums">
-              {value}
+              <CountUp value={value} />
             </p>
           )}
           {!loading && typeof delta === "number" && (

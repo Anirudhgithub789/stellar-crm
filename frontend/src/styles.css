@@ -114,8 +114,8 @@
   --sidebar-ring: var(--primary);
 
   /* glass */
-  --glass: rgb(255 250 245 / 0.6);
-  --glass-strong: rgb(255 250 245 / 0.8);
+  --glass: rgb(255 250 245 / 0.5);
+  --glass-strong: rgb(255 250 245 / 0.72);
   --glass-solid: #fffaf6;
   --glass-border: rgb(60 40 20 / 0.1);
   --glass-highlight: rgb(255 255 255 / 0.85);
@@ -128,11 +128,12 @@
   --glow-2: rgb(201 111 83 / 0.16);
   --glow-3: rgb(90 100 115 / 0.1);
 
-  /* fluid colours (sunset amber, terracotta, sunset orange, ember) */
+  /* fluid colours: sunset amber, warm gold, terracotta, coral, ember */
   --fluid-1: #e8913a;
-  --fluid-2: #c96f53;
-  --fluid-3: #d9783a;
-  --fluid-4: #a5552f;
+  --fluid-2: #d9a63a;
+  --fluid-3: #c96f53;
+  --fluid-4: #e0704e;
+  --fluid-5: #a5552f;
 
   --gradient-primary: linear-gradient(var(--primary), var(--primary));
   --gradient-surface: linear-gradient(var(--card), var(--card));
@@ -147,13 +148,13 @@
   --card-foreground: #f5ede4;
   --popover: rgb(30 25 22 / 0.9);
   --popover-foreground: #f5ede4;
-  --secondary: #2a2320;
+  --secondary: rgb(255 240 225 / 0.1);
   --secondary-foreground: #f5ede4;
-  --muted: #221c19;
-  --muted-foreground: #b9ab9e;
-  --accent: #2a2320;
+  --muted: rgb(255 240 225 / 0.06);
+  --muted-foreground: #e4dace;
+  --accent: rgb(255 240 225 / 0.1);
   --accent-foreground: #f5ede4;
-  --border: #352c27;
+  --border: rgb(255 255 255 / 0.12);
   --input: #4a3e37;
 
   --primary: #f0a04b;
@@ -164,9 +165,9 @@
 
   --destructive: #f06459;
   --destructive-foreground: #1a120c;
-  --success: #7cc99a;
+  --success: #98dcb2;
   --success-foreground: #10140f;
-  --warning: #f2c35b;
+  --warning: #f7d27e;
   --warning-foreground: #1a120c;
 
   --chart-1: #f0a04b;
@@ -175,19 +176,19 @@
   --chart-4: #e8cfa4;
   --chart-5: #8fa8c8;
 
-  --sidebar: rgb(12 10 9 / 0.45);
+  --sidebar: rgb(24 19 16 / 0.5);
   --sidebar-foreground: #efe6dc;
-  --sidebar-muted: #a99b8e;
+  --sidebar-muted: #e0d5c9;
   --sidebar-accent: rgb(255 236 214 / 0.08);
   --sidebar-accent-foreground: #fff8f0;
-  --sidebar-border: rgb(255 240 225 / 0.1);
+  --sidebar-border: rgb(255 255 255 / 0.14);
   --sidebar-primary-foreground: #1a120c;
 
-  --glass: rgb(10 8 7 / 0.45);
-  --glass-strong: rgb(14 11 9 / 0.7);
+  --glass: rgb(24 19 16 / 0.48);
+  --glass-strong: rgb(20 16 13 / 0.62);
   --glass-solid: #1b1613;
-  --glass-border: rgb(255 240 225 / 0.15);
-  --glass-highlight: rgb(255 245 235 / 0.12);
+  --glass-border: rgb(255 255 255 / 0.2);
+  --glass-highlight: rgb(255 255 255 / 0.18);
   --glass-glow: rgb(246 183 108 / 0.7);
   --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 18px 44px -20px rgb(0 0 0 / 0.7);
   --glass-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.35), 0 26px 52px -20px rgb(0 0 0 / 0.8);
@@ -197,9 +198,10 @@
   --glow-3: rgb(110 120 135 / 0.12);
 
   --fluid-1: #f0a04b;
-  --fluid-2: #dc8565;
-  --fluid-3: #e8743a;
-  --fluid-4: #b9583a;
+  --fluid-2: #e9b949;
+  --fluid-3: #dc8565;
+  --fluid-4: #f07c5a;
+  --fluid-5: #c8603c;
 }
 
 @utility bg-gradient-primary {
@@ -227,8 +229,8 @@
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     var(--glass-shadow);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
-  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
 }
 @utility glass-strong {
   position: relative;
@@ -237,13 +239,13 @@
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     var(--glass-shadow-lift);
-  -webkit-backdrop-filter: blur(40px) saturate(160%);
-  backdrop-filter: blur(40px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
 }
 @utility glass-bar {
   background-color: var(--sidebar);
-  -webkit-backdrop-filter: blur(40px) saturate(150%);
-  backdrop-filter: blur(40px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
 }
 @utility shadow-lift {
   box-shadow:
@@ -481,27 +483,32 @@ html.dark[data-accent="emerald"] {
   }
 }
 
-/* Cursor-reactive border glow on glass panels. The gradient is fixed to the viewport, so one
-   pair of variables lights every panel's nearest edge; the mask keeps it to the 1px border. */
-.glass::after,
-.glass-strong::after {
+/* Cursor-reactive border glow: only the panel under the pointer (data-glow, set by
+   <PointerGlow>) draws it, from its own --lx/--ly; the mask keeps it to the 1px border. */
+.glass[data-glow]::after,
+.glass-strong[data-glow]::after {
   content: "";
   position: absolute;
   inset: -1px;
   border-radius: inherit;
   padding: 1px;
   pointer-events: none;
+  animation: glow-in 200ms ease-out;
   background: radial-gradient(
-      260px circle at var(--gx, -999px) var(--gy, -999px),
-      var(--glass-glow),
-      transparent 70%
-    )
-    fixed;
+    220px circle at var(--lx, 50%) var(--ly, 50%),
+    var(--glass-glow),
+    transparent 70%
+  );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
+}
+@keyframes glow-in {
+  from {
+    opacity: 0;
+  }
 }
 @media (hover: none) {
   .glass::after,
@@ -513,4 +520,27 @@ html.dark[data-accent="emerald"] {
 /* Chart legends: the swatch carries the series colour, the label stays ink for contrast. */
 .recharts-legend-item-text {
   color: var(--foreground) !important;
+}
+
+/* Text that sits straight on the fluid (page titles, intros, board headings) gets a soft dark
+   halo so it stays legible whatever colour drifts behind it. Text on glass doesn't need it. */
+.dark #main :is(h1, h2, h3, p, span, a, label, li):not(:is(.glass, .glass-strong) *),
+.dark [data-on-fluid] {
+  text-shadow:
+    0 1px 2px rgb(10 6 4 / 0.8),
+    0 0 6px rgb(10 6 4 / 0.75),
+    0 0 16px rgb(10 6 4 / 0.7),
+    0 0 32px rgb(10 6 4 / 0.5);
+}
+
+/* A soft veil over the top of the workspace, under the page title and intro, so the header
+   copy reads cleanly over the fluid; it fades out before the cards. */
+.dark .main-veil::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 320px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(12 8 6 / 0.62), rgb(12 8 6 / 0.35) 55%, transparent);
 }

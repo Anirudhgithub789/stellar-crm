@@ -1,34 +1,44 @@
 import { useEffect } from "react";
 
 /**
- * Publishes the pointer position as --gx / --gy on <html> (once per frame at most).
- * Glass panels read it to light the part of their border nearest the cursor.
+ * Lights the border of the glass panel under the pointer. Only that panel gets the local
+ * --lx / --ly position and data-glow, so a pointer move repaints one panel, not every panel.
  */
 export function PointerGlow() {
   useEffect(() => {
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const root = document.documentElement;
     let raf = 0;
-    let x = -999;
-    let y = -999;
+    let current: HTMLElement | null = null;
+    let ev: PointerEvent | null = null;
     const apply = () => {
       raf = 0;
-      root.style.setProperty("--gx", `${x}px`);
-      root.style.setProperty("--gy", `${y}px`);
+      if (!ev) return;
+      const el =
+        (ev.target as Element | null)?.closest?.<HTMLElement>(".glass, .glass-strong") ?? null;
+      if (el !== current) {
+        current?.removeAttribute("data-glow");
+        current = el;
+        current?.setAttribute("data-glow", "");
+      }
+      if (current) {
+        const r = current.getBoundingClientRect();
+        current.style.setProperty("--lx", `${ev.clientX - r.left}px`);
+        current.style.setProperty("--ly", `${ev.clientY - r.top}px`);
+      }
     };
     const onMove = (e: PointerEvent) => {
-      x = e.clientX;
-      y = e.clientY;
+      ev = e;
       if (!raf) raf = requestAnimationFrame(apply);
     };
     const onLeave = () => {
-      x = y = -999;
-      if (!raf) raf = requestAnimationFrame(apply);
+      current?.removeAttribute("data-glow");
+      current = null;
     };
     window.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerleave", onLeave);
     return () => {
       cancelAnimationFrame(raf);
+      onLeave();
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerleave", onLeave);
     };
