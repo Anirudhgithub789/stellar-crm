@@ -2,3 +2,4 @@
 *.log
 backend/config/*
 !backend/config/application.properties.example
+.claude/
