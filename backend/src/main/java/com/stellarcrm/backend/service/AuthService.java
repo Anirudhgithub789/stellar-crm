@@ -10,6 +10,7 @@ import com.stellarcrm.backend.repository.UserRepository;
 import com.stellarcrm.backend.util.JwtService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +25,8 @@ public class AuthService {
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
     private static final long OTP_TTL_SECONDS = 600;
     private static final int OTP_MAX_ATTEMPTS = 5;
+    private static final int LOGIN_MAX_FAILURES = 5;
+    private static final long LOGIN_LOCK_SECONDS = 900;
 
     private final UserRepository userRepository;
     private final UserServiceImpl userService;
@@ -31,6 +34,18 @@ public class AuthService {
     private final JwtService jwtService;
     private final SecureRandom random = new SecureRandom();
     private final Map<String, Otp> otps = new ConcurrentHashMap<>();
+    /** Failed sign-ins per email, so a password can't be guessed by trying again and again. */
+    private final Map<String, Failures> loginFailures = new ConcurrentHashMap<>();
+    private final boolean registrationOpen;
+
+    private static final class Failures {
+        int count;
+        Instant windowEnds;
+
+        Failures(Instant windowEnds) {
+            this.windowEnds = windowEnds;
+        }
+    }
 
     private static final class Otp {
         final String code;
@@ -44,7 +59,9 @@ public class AuthService {
     }
 
     public AuthService(UserRepository userRepository, UserServiceImpl userService,
-                       PasswordEncoder passwordEncoder, JwtService jwtService) {
+                       PasswordEncoder passwordEncoder, JwtService jwtService,
+                       @Value("${app.registration.open:true}") boolean registrationOpen) {
+        this.registrationOpen = registrationOpen;
         this.userRepository = userRepository;
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
@@ -52,6 +69,11 @@ public class AuthService {
     }
 
     public AuthResponse register(RegisterRequest request) {
+        boolean firstAccount = userRepository.count() == 0;
+        if (!firstAccount && !registrationOpen) {
+            throw new BadRequestException(
+                    "Sign-up is closed. Ask your administrator to add you on the Employees page.");
+        }
         User profile = new User();
         profile.setFullName(request.getName());
         profile.setEmail(request.getEmail());
@@ -59,7 +81,7 @@ public class AuthService {
         profile.setPassword(request.getPassword());
         // The very first account becomes the administrator; everyone after is a sales rep.
         Role role = userService.resolveRole(
-                new Role(null, userRepository.count() == 0 ? DataSeeder.ADMIN : DataSeeder.SALES_REP));
+                new Role(null, firstAccount ? DataSeeder.ADMIN : DataSeeder.SALES_REP));
         profile.setActive(true);
         User saved = userService.insert(profile, role);
         return new AuthResponse(jwtService.generateToken(saved.getEmail()), saved);
@@ -67,11 +89,22 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request) {
         String email = normalize(request.getEmail());
+        Instant now = Instant.now();
+        Failures failures = loginFailures.get(email);
+        if (failures != null && now.isAfter(failures.windowEnds)) {
+            loginFailures.remove(email);
+            failures = null;
+        }
+        if (failures != null && failures.count >= LOGIN_MAX_FAILURES) {
+            throw new UnauthorizedException("Too many failed sign-in attempts. Try again in 15 minutes.");
+        }
         User user = userRepository.findByEmail(email).orElse(null);
         if (user == null || request.getPassword() == null
                 || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            recordLoginFailure(email, now);
             throw new UnauthorizedException("Incorrect email or password");
         }
+        loginFailures.remove(email);
         if (!Boolean.TRUE.equals(user.getActive())) {
             throw new UnauthorizedException("This account has been deactivated");
         }
@@ -149,5 +182,16 @@ public class AuthService {
     private static String normalize(String email) {
         if (email == null || email.isBlank()) throw new BadRequestException("Email is required");
         return email.trim().toLowerCase();
+    }
+
+    private void recordLoginFailure(String email, Instant now) {
+        if (loginFailures.size() > 10_000) {
+            loginFailures.values().removeIf(f -> now.isAfter(f.windowEnds));
+        }
+        loginFailures.compute(email, (k, f) -> {
+            if (f == null || now.isAfter(f.windowEnds)) f = new Failures(now.plusSeconds(LOGIN_LOCK_SECONDS));
+            f.count++;
+            return f;
+        });
     }
 }

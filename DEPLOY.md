@@ -14,6 +14,7 @@ the hosts' own settings pages.
 | `DB_USERNAME` | Database user | `root` |
 | `DB_PASSWORD` | Database password | from `backend/config/application.properties` |
 | `JWT_SECRET` | Signs login tokens; at least 32 characters. **Required**: the API won't start without it | from `backend/config/application.properties` |
+| `REGISTRATION_OPEN` | `false` closes sign-up after the first account (the administrator); the admin adds everyone else on the Employees page | `true` |
 | `CORS_ALLOWED_ORIGINS` | Website address(es) allowed to call the API, comma separated | `http://localhost:*,http://127.0.0.1:*` |
 | `PORT` | Port to listen on (Railway sets this itself) | `8080` |
 
@@ -50,6 +51,7 @@ Production uses new values, but if your local MySQL root password is used anywhe
    DB_USERNAME=${{MySQL.MYSQLUSER}}
    DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
    JWT_SECRET=<paste a new secret here>
+   REGISTRATION_OPEN=false
    CORS_ALLOWED_ORIGINS=http://localhost:*
    ```
 
@@ -93,8 +95,17 @@ Railway redeploys by itself.
 
 ## 5. Check it
 
-Open the site, create an account (the live database starts empty), and try customers, leads,
-deals, meetings and tasks.
+**Right away**, open the site and create your own account. The first account becomes the
+administrator, and with `REGISTRATION_OPEN=false` nobody else can sign up afterwards. Add your
+team on the **Employees** page. Then try customers, leads, deals, meetings and tasks.
+
+## Security built in
+
+- Passwords are stored hashed (BCrypt); sign-in uses signed tokens that expire after 24 hours.
+- After 5 wrong passwords, sign-in for that email is locked for 15 minutes.
+- Reset codes are random, expire after 10 minutes and allow 5 tries.
+- Only the website address in `CORS_ALLOWED_ORIGINS` may call the API from a browser.
+- Only admins and managers can add, change or remove employees.
 
 ## Known limits and fixes
 
