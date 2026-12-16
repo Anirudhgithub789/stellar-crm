@@ -15,7 +15,8 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
-const STORAGE_KEY = "crm_theme";
+// v2: the espresso redesign is dark by default, so earlier saved choices start fresh once.
+const STORAGE_KEY = "crm_theme_v2";
 
 const systemTheme = (): Theme =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches
@@ -23,7 +24,7 @@ const systemTheme = (): Theme =>
     : "light";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreference] = useState<ThemePreference>("light");
+  const [preference, setPreference] = useState<ThemePreference>("dark");
   const [system, setSystem] = useState<Theme>("light");
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.colorScheme = theme;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", theme === "dark" ? "#0a0a0a" : "#f7f7f5");
+      ?.setAttribute("content", theme === "dark" ? "#15120f" : "#efe8e1");
     localStorage.setItem(STORAGE_KEY, preference);
   }, [theme, preference]);
 

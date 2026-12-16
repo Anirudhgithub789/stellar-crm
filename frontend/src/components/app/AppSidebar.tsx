@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import { EASE_OUT } from "./motion-presets";
+import { SPRING } from "./motion-presets";
 import { useAuth } from "@/context/AuthContext";
 import { initials } from "@/lib/normalize";
 import { BrandMark, BrandName } from "./BrandMark";
@@ -66,7 +66,7 @@ export function AppSidebar({
 
   const itemClass = (active: boolean) =>
     cn(
-      "group relative flex min-h-10 items-center gap-3 rounded-md px-3 text-[14px] transition-colors",
+      "group relative flex min-h-10 items-center gap-3 rounded-full px-3 text-[14px] transition-colors",
       drawer && "min-h-11",
       active
         ? "text-sidebar-accent-foreground"
@@ -155,7 +155,7 @@ export function AppSidebar({
                       title={collapsed ? item.label : undefined}
                       className={itemClass(active)}
                     >
-                      {active && <ActivePill id={`${variant}-nav`} />}
+                      {active && <ActivePill id={`${variant}-nav`} dot={!collapsed} />}
                       <Icon
                         className={cn(
                           "relative h-[18px] w-[18px] shrink-0",
@@ -184,7 +184,9 @@ export function AppSidebar({
           title={collapsed ? "Settings" : undefined}
           className={itemClass(pathname.startsWith("/settings"))}
         >
-          {pathname.startsWith("/settings") && <ActivePill id={`${variant}-nav`} />}
+          {pathname.startsWith("/settings") && (
+            <ActivePill id={`${variant}-nav`} dot={!collapsed} />
+          )}
           <SettingsIcon
             className="relative h-[18px] w-[18px] shrink-0 text-sidebar-muted group-hover:text-sidebar-accent-foreground"
             strokeWidth={1.75}
@@ -234,13 +236,17 @@ export function AppSidebar({
 }
 
 /** The active item's background and accent bar; it glides to the next item on navigation. */
-function ActivePill({ id }: { id: string }) {
+function ActivePill({ id, dot }: { id: string; dot: boolean }) {
   return (
     <motion.span
       layoutId={id}
       aria-hidden
-      transition={{ duration: 0.3, ease: EASE_OUT }}
-      className="absolute inset-0 rounded-md bg-sidebar-accent shadow-[inset_0_1px_0_var(--glass-highlight)] before:absolute before:inset-y-2 before:left-0 before:w-[2px] before:rounded-full before:bg-sidebar-primary"
+      transition={SPRING}
+      className={cn(
+        "absolute inset-0 rounded-full bg-sidebar-accent shadow-[inset_0_1px_0_var(--glass-highlight),0_0_0_1px_var(--sidebar-border)]",
+        dot &&
+          "after:absolute after:right-3 after:top-1/2 after:h-1.5 after:w-1.5 after:-translate-y-1/2 after:rounded-full after:bg-sidebar-primary after:shadow-[0_0_10px_var(--primary-glow)]",
+      )}
     />
   );
 }

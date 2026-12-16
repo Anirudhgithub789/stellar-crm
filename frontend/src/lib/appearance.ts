@@ -4,32 +4,37 @@
 
 export const PREFS_KEY = "crm_preferences";
 
-export type Accent = "magenta" | "blue" | "teal" | "emerald" | "amber";
-export const ACCENTS: Accent[] = ["magenta", "blue", "teal", "emerald", "amber"];
+export type Accent = "sunset" | "terracotta" | "blue" | "teal" | "emerald";
+export const ACCENTS: Accent[] = ["sunset", "terracotta", "blue", "teal", "emerald"];
 export type Density = "comfortable" | "compact";
+export type BackgroundMotion = "on" | "off";
 
 export interface Appearance {
   accent?: Accent;
   density?: Density;
+  /** The animated fluid background; "off" freezes it to a still frame. */
+  backgroundMotion?: BackgroundMotion;
 }
 
 export function loadAppearance(): Appearance {
   if (typeof window === "undefined") return {};
   try {
     const prefs = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}");
-    // Accents that no longer exist (violet, rose) fall back to the default.
+    // Accents that no longer exist (violet, rose, magenta, amber) fall back to the default.
     const accent = ACCENTS.includes(prefs.accent) ? prefs.accent : undefined;
-    return { accent, density: prefs.density };
+    return { accent, density: prefs.density, backgroundMotion: prefs.backgroundMotion };
   } catch {
     return {};
   }
 }
 
-export function applyAppearance({ accent, density }: Appearance) {
+export function applyAppearance({ accent, density, backgroundMotion }: Appearance) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  if (accent && accent !== "magenta" && ACCENTS.includes(accent)) root.dataset.accent = accent;
+  if (accent && accent !== "sunset" && ACCENTS.includes(accent)) root.dataset.accent = accent;
   else delete root.dataset.accent;
   if (density === "compact") root.dataset.density = "compact";
   else delete root.dataset.density;
+  if (backgroundMotion === "off") root.dataset.bgMotion = "off";
+  else delete root.dataset.bgMotion;
 }

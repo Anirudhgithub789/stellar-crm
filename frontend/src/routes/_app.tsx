@@ -6,7 +6,8 @@ import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { PageTransition } from "@/components/app/motion";
-import { EASE_OUT } from "@/components/app/motion-presets";
+import { FluidBackground } from "@/components/app/FluidBackground";
+import { SPRING } from "@/components/app/motion-presets";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
@@ -39,6 +40,7 @@ function AppLayout() {
 
   return (
     <div className="flex min-h-dvh w-full">
+      <FluidBackground intensity="calm" />
       <a
         href="#main"
         className="sr-only z-[200] rounded-md bg-foreground px-4 py-2 text-background focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
@@ -74,7 +76,7 @@ function AppLayout() {
         inert={!mobileOpen}
         initial={false}
         animate={{ x: mobileOpen ? 0 : "-105%" }}
-        transition={{ duration: 0.28, ease: EASE_OUT }}
+        transition={SPRING}
         className="fixed inset-y-0 left-0 z-50 w-[min(18rem,86vw)] lg:hidden"
       >
         <AppSidebar

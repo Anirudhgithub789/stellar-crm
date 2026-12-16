@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
-import { EASE_OUT } from "./motion-presets";
+import { SPRING } from "./motion-presets";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -106,10 +106,10 @@ export function Modal({
             aria-labelledby={titleId}
             aria-describedby={description ? descId : undefined}
             tabIndex={-1}
-            initial={sheet ? { y: "100%" } : { opacity: 0, scale: 0.96, y: 8 }}
+            initial={sheet ? { y: "100%" } : { opacity: 0, scale: 0.92, y: 18 }}
             animate={sheet ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
             exit={sheet ? { y: "100%" } : { opacity: 0, scale: 0.97, y: 4 }}
-            transition={{ duration: sheet ? 0.32 : 0.22, ease: EASE_OUT }}
+            transition={sheet ? SPRING : { ...SPRING, opacity: { duration: 0.18 } }}
             className={cn(
               "glass-strong relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl outline-none sm:max-h-[88dvh] sm:rounded-2xl",
               sizes[size],

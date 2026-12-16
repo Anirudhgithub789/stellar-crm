@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Magnetic } from "@/components/app/motion";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Mail, Lock, User, Phone } from "lucide-react";
@@ -100,13 +101,15 @@ function RegisterPage() {
         {field("password", "Password", "password", Lock, "At least 8 characters", "new-password")}
         {field("confirm", "Confirm password", "password", Lock, "Repeat password", "new-password")}
 
-        <Button
-          type="submit"
-          disabled={loading}
-          className="h-11 w-full bg-primary text-primary-foreground shadow-soft"
-        >
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create account"}
-        </Button>
+        <Magnetic className="flex w-full" strength={0.08}>
+          <Button
+            type="submit"
+            disabled={loading}
+            className="h-11 w-full bg-primary text-primary-foreground shadow-soft"
+          >
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create account"}
+          </Button>
+        </Magnetic>
 
         <p className="text-center text-sm text-muted-foreground">
           Already have an account?{" "}

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Stagger, StaggerItem } from "@/components/app/motion";
+import { Stagger, StaggerItem, Magnetic } from "@/components/app/motion";
 import { EmptyState as Empty } from "@/components/app/Illustrations";
 import {
   Users,
@@ -366,9 +366,11 @@ function DashboardPage() {
           <Button variant="outline" onClick={exportSummary}>
             <Download className="h-4 w-4" /> Export Summary
           </Button>
-          <Button onClick={() => navigate({ to: "/deals" })}>
-            <Plus className="h-4 w-4" /> New Deal
-          </Button>
+          <Magnetic>
+            <Button onClick={() => navigate({ to: "/deals" })}>
+              <Plus className="h-4 w-4" /> New Deal
+            </Button>
+          </Magnetic>
         </div>
       </StaggerItem>
 

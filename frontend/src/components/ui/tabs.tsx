@@ -37,7 +37,7 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "inline-flex h-10 items-center justify-center rounded-lg border border-[var(--glass-border)] bg-foreground/[0.04] p-1 text-muted-foreground",
+      "inline-flex h-10 items-center justify-center rounded-full border border-[var(--glass-border)] bg-foreground/[0.04] p-1 text-muted-foreground",
       className,
     )}
     {...props}
@@ -55,7 +55,7 @@ const TabsTrigger = React.forwardRef<
     <TabsPrimitive.Trigger
       ref={ref}
       className={cn(
-        "relative inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-3 text-sm font-medium cursor-pointer transition-colors duration-150 hover:text-foreground disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed data-[state=active]:text-foreground",
+        "relative inline-flex h-8 items-center justify-center whitespace-nowrap rounded-full px-3.5 text-sm font-medium cursor-pointer transition-colors duration-150 hover:text-foreground disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed data-[state=active]:text-foreground",
         className,
       )}
       {...props}
@@ -64,8 +64,8 @@ const TabsTrigger = React.forwardRef<
         <motion.span
           layoutId={`${ctx.id}-tab`}
           aria-hidden
-          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute inset-0 rounded-md bg-card shadow-[0_1px_2px_rgb(10_10_10/0.08),inset_0_1px_0_var(--glass-highlight)]"
+          transition={{ type: "spring", stiffness: 320, damping: 30, mass: 0.8 }}
+          className="absolute inset-0 rounded-full bg-card shadow-[0_1px_2px_rgb(10_10_10/0.08),inset_0_1px_0_var(--glass-highlight)]"
         />
       )}
       <span className="relative inline-flex items-center gap-1.5">{children}</span>

@@ -1,5 +1,6 @@
 import "@fontsource/inter/400.css";
 import { MotionConfig } from "framer-motion";
+import { PointerGlow } from "@/components/app/PointerGlow";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import "@fontsource/plus-jakarta-sans/600.css";
@@ -88,7 +89,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#f7f7f5" },
+      { name: "theme-color", content: "#15120f" },
       { title: "PulseCRM — Modern Sales CRM" },
       {
         name: "description",
@@ -123,9 +124,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className="dark" style={{ colorScheme: "dark" }} suppressHydrationWarning>
       <head>
         <HeadContent />
+        {/* Apply a saved light theme before the first paint, so light users never see a dark flash. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('crm_theme_v2');if(t==='light'||(t==='system'&&!matchMedia('(prefers-color-scheme: dark)').matches)){var d=document.documentElement;d.classList.remove('dark');d.style.colorScheme='light'}}catch(e){}",
+          }}
+        />
       </head>
       <body>
         {children}
@@ -144,6 +152,7 @@ function RootComponent() {
         <AuthProvider>
           <MotionConfig reducedMotion="user">
             <div className="ambient" aria-hidden />
+            <PointerGlow />
             <Outlet />
           </MotionConfig>
           <Toaster richColors position="top-right" />

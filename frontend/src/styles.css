@@ -6,9 +6,9 @@
 
 /*
   Stellar CRM design system (taste-skill deal, software kind):
-  palette "card-pastels" (off-white ground, ink, one magenta action colour),
-  type "onest" (Onest for text and headings, JetBrains Mono for figures), radius soft.
-  Grounds are flat: no gradients, no glows. Hover steps 1px, press sinks 1px.
+  palette: warm espresso slate with sunset amber actions and soft terracotta (the client's colours),
+  dark by default; light is warm stone with burnt amber. Type: Onest for text and headings,
+  JetBrains Mono for labels and figures. Surfaces are frosted glass over a WebGL fluid ground.
 */
 @theme inline {
   --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
@@ -66,128 +66,140 @@
 }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.75rem;
 
-  /* ground, surfaces, ink */
-  --background: #f1f1ee;
-  --foreground: #0a0a0a;
-  --card: #ffffff;
-  --card-foreground: #0a0a0a;
-  --popover: rgb(255 255 255 / 0.86);
-  --popover-foreground: #0a0a0a;
-  --secondary: #ebebe8;
-  --secondary-foreground: #0a0a0a;
-  --muted: #f0f0ed;
-  --muted-foreground: #63635f;
-  --accent: #ebebe8;
-  --accent-foreground: #0a0a0a;
-  --border: #e3e3df;
-  --input: #c9c9c3;
+  /* Light: warm stone ground, espresso ink, burnt sunset amber for actions (4.5:1 on every surface) */
+  --background: #efe8e1;
+  --foreground: #1d1814;
+  --card: #fffaf6;
+  --card-foreground: #1d1814;
+  --popover: rgb(255 250 246 / 0.9);
+  --popover-foreground: #1d1814;
+  --secondary: #e6ddd4;
+  --secondary-foreground: #1d1814;
+  --muted: #ebe3db;
+  --muted-foreground: #5c524a;
+  --accent: #e6ddd4;
+  --accent-foreground: #1d1814;
+  --border: #ddd2c8;
+  --input: #c2b4a7;
 
-  /* the one action colour */
-  --primary: #d0106f;
+  --primary: #9c4f15;
   --primary-foreground: #ffffff;
-  --primary-glow: #e8458c;
-  --ring: #d0106f;
+  --primary-glow: #e8913a;
+  --ring: #9c4f15;
+  --terracotta: #a64b30;
 
-  /* states */
-  --destructive: #c4321f;
+  --destructive: #b5301f;
   --destructive-foreground: #ffffff;
-  --success: #126a40;
+  --success: #176b43;
   --success-foreground: #ffffff;
-  --warning: #874a00;
+  --warning: #7e4a00;
   --warning-foreground: #ffffff;
 
-  /* charts: no violet */
-  --chart-1: var(--primary);
-  --chart-2: #0d7480;
-  --chart-3: #2b8a57;
-  --chart-4: #c98a1a;
-  --chart-5: #2d6cdf;
+  --chart-1: #c7711f;
+  --chart-2: #b5573a;
+  --chart-3: #4f8a63;
+  --chart-4: #a8844a;
+  --chart-5: #4d6c96;
 
-  /* sidebar: frosted glass, ink text */
-  --sidebar: rgb(255 255 255 / 0.55);
-  --sidebar-foreground: #1a1a19;
-  --sidebar-muted: #63635f;
+  --sidebar: rgb(255 250 245 / 0.55);
+  --sidebar-foreground: #2a221d;
+  --sidebar-muted: #675c53;
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgb(10 10 10 / 0.06);
-  --sidebar-accent-foreground: #0a0a0a;
-  --sidebar-border: rgb(10 10 10 / 0.07);
+  --sidebar-accent: rgb(60 40 20 / 0.07);
+  --sidebar-accent-foreground: #1d1814;
+  --sidebar-border: rgb(60 40 20 / 0.09);
   --sidebar-ring: var(--primary);
 
   /* glass */
-  --glass: rgb(255 255 255 / 0.62);
-  --glass-strong: rgb(255 255 255 / 0.8);
-  --glass-solid: #ffffff;
-  --glass-border: rgb(10 10 10 / 0.07);
-  --glass-highlight: rgb(255 255 255 / 0.9);
-  --glass-shadow: 0 1px 2px rgb(10 10 10 / 0.04), 0 12px 32px -16px rgb(10 10 10 / 0.14);
-  --glass-shadow-lift: 0 2px 4px rgb(10 10 10 / 0.04), 0 20px 40px -18px rgb(10 10 10 / 0.22);
+  --glass: rgb(255 250 245 / 0.6);
+  --glass-strong: rgb(255 250 245 / 0.8);
+  --glass-solid: #fffaf6;
+  --glass-border: rgb(60 40 20 / 0.1);
+  --glass-highlight: rgb(255 255 255 / 0.85);
+  --glass-glow: rgb(214 120 40 / 0.55);
+  --glass-shadow: 0 1px 2px rgb(40 25 15 / 0.05), 0 12px 32px -16px rgb(40 25 15 / 0.16);
+  --glass-shadow-lift: 0 2px 4px rgb(40 25 15 / 0.05), 0 22px 44px -18px rgb(40 25 15 / 0.26);
 
-  /* ambient glows behind the glass (static: no looping motion) */
-  --glow-1: rgb(208 16 111 / 0.16);
-  --glow-2: rgb(13 116 128 / 0.13);
-  --glow-3: rgb(201 138 26 / 0.1);
+  /* fallback ground when WebGL is unavailable */
+  --glow-1: rgb(232 145 58 / 0.22);
+  --glow-2: rgb(201 111 83 / 0.16);
+  --glow-3: rgb(90 100 115 / 0.1);
 
-  /* kept as names for older markup: all flat now */
+  /* fluid colours (sunset amber, terracotta, sunset orange, ember) */
+  --fluid-1: #e8913a;
+  --fluid-2: #c96f53;
+  --fluid-3: #d9783a;
+  --fluid-4: #a5552f;
+
   --gradient-primary: linear-gradient(var(--primary), var(--primary));
   --gradient-surface: linear-gradient(var(--card), var(--card));
   --gradient-hero: none;
 }
 
+/* Dark (default): warm espresso slate, sunset amber actions, soft terracotta second voice */
 .dark {
-  --background: #08080a;
-  --foreground: #f4f4f1;
-  --card: #131312;
-  --card-foreground: #f4f4f1;
-  --popover: rgb(26 26 28 / 0.86);
-  --popover-foreground: #f4f4f1;
-  --secondary: #1f1f1e;
-  --secondary-foreground: #f4f4f1;
-  --muted: #1a1a19;
-  --muted-foreground: #a0a09b;
-  --accent: #232322;
-  --accent-foreground: #f4f4f1;
-  --border: #262625;
-  --input: #3a3a38;
+  --background: #15120f;
+  --foreground: #f5ede4;
+  --card: #1e1916;
+  --card-foreground: #f5ede4;
+  --popover: rgb(30 25 22 / 0.9);
+  --popover-foreground: #f5ede4;
+  --secondary: #2a2320;
+  --secondary-foreground: #f5ede4;
+  --muted: #221c19;
+  --muted-foreground: #b9ab9e;
+  --accent: #2a2320;
+  --accent-foreground: #f5ede4;
+  --border: #352c27;
+  --input: #4a3e37;
 
-  --primary: #ec4f94;
-  --primary-foreground: #0a0a0a;
-  --primary-glow: #f27aaf;
-  --ring: #ec4f94;
+  --primary: #f0a04b;
+  --primary-foreground: #1a120c;
+  --primary-glow: #f6b76c;
+  --ring: #f0a04b;
+  --terracotta: #dc8565;
 
-  --destructive: #f0624d;
-  --destructive-foreground: #0a0a0a;
-  --success: #3fbf80;
-  --success-foreground: #0a0a0a;
-  --warning: #e8a23a;
-  --warning-foreground: #0a0a0a;
+  --destructive: #f06459;
+  --destructive-foreground: #1a120c;
+  --success: #7cc99a;
+  --success-foreground: #10140f;
+  --warning: #f2c35b;
+  --warning-foreground: #1a120c;
 
-  --chart-2: #2fb3c2;
-  --chart-3: #4cc084;
-  --chart-4: #e8b04a;
-  --chart-5: #6b9cf2;
+  --chart-1: #f0a04b;
+  --chart-2: #dc8565;
+  --chart-3: #8fbf9f;
+  --chart-4: #e8cfa4;
+  --chart-5: #8fa8c8;
 
-  --sidebar: rgb(14 14 16 / 0.6);
-  --sidebar-foreground: #e8e8e4;
-  --sidebar-muted: #9a9a95;
-  --sidebar-accent: rgb(255 255 255 / 0.07);
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgb(255 255 255 / 0.08);
-  --sidebar-primary-foreground: #0a0a0a;
+  --sidebar: rgb(12 10 9 / 0.45);
+  --sidebar-foreground: #efe6dc;
+  --sidebar-muted: #a99b8e;
+  --sidebar-accent: rgb(255 236 214 / 0.08);
+  --sidebar-accent-foreground: #fff8f0;
+  --sidebar-border: rgb(255 240 225 / 0.1);
+  --sidebar-primary-foreground: #1a120c;
 
-  --glass: rgb(22 22 25 / 0.55);
-  --glass-strong: rgb(20 20 23 / 0.78);
-  --glass-solid: #141416;
-  --glass-border: rgb(255 255 255 / 0.09);
-  --glass-highlight: rgb(255 255 255 / 0.06);
-  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -20px rgb(0 0 0 / 0.6);
-  --glass-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 24px 48px -20px rgb(0 0 0 / 0.75);
+  --glass: rgb(10 8 7 / 0.45);
+  --glass-strong: rgb(14 11 9 / 0.7);
+  --glass-solid: #1b1613;
+  --glass-border: rgb(255 240 225 / 0.15);
+  --glass-highlight: rgb(255 245 235 / 0.12);
+  --glass-glow: rgb(246 183 108 / 0.7);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 18px 44px -20px rgb(0 0 0 / 0.7);
+  --glass-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.35), 0 26px 52px -20px rgb(0 0 0 / 0.8);
 
-  --glow-1: rgb(236 79 148 / 0.2);
-  --glow-2: rgb(47 179 194 / 0.13);
-  --glow-3: rgb(107 156 242 / 0.1);
+  --glow-1: rgb(240 160 75 / 0.22);
+  --glow-2: rgb(220 133 101 / 0.18);
+  --glow-3: rgb(110 120 135 / 0.12);
+
+  --fluid-1: #f0a04b;
+  --fluid-2: #dc8565;
+  --fluid-3: #e8743a;
+  --fluid-4: #b9583a;
 }
 
 @utility bg-gradient-primary {
@@ -205,29 +217,33 @@
 @utility shadow-glow {
   box-shadow: var(--shadow-glow);
 }
-/* Frosted glass surfaces. Three strengths: bar (sidebar, top bar), card, overlay (menus, dialogs). */
+/* Glass surfaces. glass: cards; glass-strong: dialogs, auth card; glass-bar: sidebar, top bar.
+   Each has a hairline border, an inner top-edge highlight, and (glass, glass-strong) a border
+   glow that follows the pointer (.glass-edge, drawn from --gx/--gy set by <PointerGlow>). */
 @utility glass {
+  position: relative;
   background-color: var(--glass);
   border: 1px solid var(--glass-border);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     var(--glass-shadow);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
 }
 @utility glass-strong {
+  position: relative;
   background-color: var(--glass-strong);
   border: 1px solid var(--glass-border);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     var(--glass-shadow-lift);
-  -webkit-backdrop-filter: blur(24px) saturate(170%);
-  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(40px) saturate(160%);
+  backdrop-filter: blur(40px) saturate(160%);
 }
 @utility glass-bar {
   background-color: var(--sidebar);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(40px) saturate(150%);
+  backdrop-filter: blur(40px) saturate(150%);
 }
 @utility shadow-lift {
   box-shadow:
@@ -347,15 +363,24 @@ html[data-density="compact"] {
   font-size: 87.5%;
 }
 
-/* Accent colours. Magenta is the default defined above. Each keeps 4.5:1 for text. */
+/* Accent colours. Sunset amber is the default defined above. Each keeps 4.5:1 for text. */
+html[data-accent="terracotta"] {
+  --primary: #a64b30;
+  --ring: #a64b30;
+  --primary-glow: #c96f53;
+}
+html.dark[data-accent="terracotta"] {
+  --primary: #e08f70;
+  --ring: #e08f70;
+}
 html[data-accent="blue"] {
-  --primary: #2453c9;
-  --ring: #2453c9;
-  --primary-glow: #4a76e0;
+  --primary: #3c5a86;
+  --ring: #3c5a86;
+  --primary-glow: #5d7bab;
 }
 html.dark[data-accent="blue"] {
-  --primary: #7aa2f5;
-  --ring: #7aa2f5;
+  --primary: #93b0d8;
+  --ring: #93b0d8;
 }
 html[data-accent="teal"] {
   --primary: #0b6c77;
@@ -363,26 +388,17 @@ html[data-accent="teal"] {
   --primary-glow: #1a8e9b;
 }
 html.dark[data-accent="teal"] {
-  --primary: #3cc3d2;
-  --ring: #3cc3d2;
+  --primary: #6cc5cf;
+  --ring: #6cc5cf;
 }
 html[data-accent="emerald"] {
-  --primary: #17794b;
-  --ring: #17794b;
+  --primary: #176b43;
+  --ring: #176b43;
   --primary-glow: #2b9a65;
 }
 html.dark[data-accent="emerald"] {
-  --primary: #4cc084;
-  --ring: #4cc084;
-}
-html[data-accent="amber"] {
-  --primary: #a35a00;
-  --ring: #a35a00;
-  --primary-glow: #c47512;
-}
-html.dark[data-accent="amber"] {
-  --primary: #eaa646;
-  --ring: #eaa646;
+  --primary: #7cc99a;
+  --ring: #7cc99a;
 }
 
 /* Card actions: always shown on touch screens; on mouse devices they appear on hover or focus. */
@@ -463,4 +479,38 @@ html.dark[data-accent="amber"] {
     animation: none;
     display: none;
   }
+}
+
+/* Cursor-reactive border glow on glass panels. The gradient is fixed to the viewport, so one
+   pair of variables lights every panel's nearest edge; the mask keeps it to the 1px border. */
+.glass::after,
+.glass-strong::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: radial-gradient(
+      260px circle at var(--gx, -999px) var(--gy, -999px),
+      var(--glass-glow),
+      transparent 70%
+    )
+    fixed;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+@media (hover: none) {
+  .glass::after,
+  .glass-strong::after {
+    display: none;
+  }
+}
+
+/* Chart legends: the swatch carries the series colour, the label stays ink for contrast. */
+.recharts-legend-item-text {
+  color: var(--foreground) !important;
 }

@@ -39,7 +39,13 @@ import {
   initials,
   type DateFormat,
 } from "@/lib/normalize";
-import { applyAppearance, PREFS_KEY, type Accent, type Density } from "@/lib/appearance";
+import {
+  applyAppearance,
+  PREFS_KEY,
+  type Accent,
+  type BackgroundMotion,
+  type Density,
+} from "@/lib/appearance";
 
 /** Notification, appearance and language choices are kept in this browser. */
 function loadPrefs(): Record<string, any> {
@@ -62,11 +68,11 @@ export const Route = createFileRoute("/_app/settings")({
 
 // Swatch colours match the accent rules at the end of styles.css.
 const accents = [
-  { key: "magenta" as Accent, label: "Magenta", cls: "bg-[#d0106f]" },
-  { key: "blue" as Accent, label: "Blue", cls: "bg-[#2453c9]" },
-  { key: "teal" as Accent, label: "Teal", cls: "bg-[#0b6c77]" },
-  { key: "emerald" as Accent, label: "Emerald", cls: "bg-[#17794b]" },
-  { key: "amber" as Accent, label: "Amber", cls: "bg-[#a35a00]" },
+  { key: "sunset" as Accent, label: "Sunset amber", cls: "bg-[#f0a04b]" },
+  { key: "terracotta" as Accent, label: "Terracotta", cls: "bg-[#dc8565]" },
+  { key: "blue" as Accent, label: "Slate blue", cls: "bg-[#5d7bab]" },
+  { key: "teal" as Accent, label: "Teal", cls: "bg-[#1a8e9b]" },
+  { key: "emerald" as Accent, label: "Emerald", cls: "bg-[#2b9a65]" },
 ];
 
 function SettingsPage() {
@@ -117,19 +123,27 @@ function SettingsPage() {
 
   // Appearance
   const [accent, setAccentState] = useState<Accent>(
-    () => accents.find((a) => a.key === loadPrefs().accent)?.key ?? "magenta",
+    () => accents.find((a) => a.key === loadPrefs().accent)?.key ?? "sunset",
   );
   const [density, setDensityState] = useState<Density>(() => loadPrefs().density ?? "comfortable");
+  const [bgMotion, setBgMotionState] = useState<BackgroundMotion>(
+    () => loadPrefs().backgroundMotion ?? "on",
+  );
+  const setBgMotion = (next: BackgroundMotion) => {
+    setBgMotionState(next);
+    savePrefs({ backgroundMotion: next });
+    applyAppearance({ accent, density, backgroundMotion: next });
+  };
   // Appearance changes apply and save straight away, like the theme.
   const setAccent = (next: Accent) => {
     setAccentState(next);
     savePrefs({ accent: next });
-    applyAppearance({ accent: next, density });
+    applyAppearance({ accent: next, density, backgroundMotion: bgMotion });
   };
   const setDensity = (next: Density) => {
     setDensityState(next);
     savePrefs({ density: next });
-    applyAppearance({ accent, density: next });
+    applyAppearance({ accent, density: next, backgroundMotion: bgMotion });
   };
 
   // Localization
@@ -539,6 +553,23 @@ function SettingsPage() {
                     onClick={() => setDensity("compact")}
                   />
                 </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-4 sm:max-w-md">
+                <div>
+                  <p id="bg-motion-label" className="text-sm font-semibold">
+                    Animated background
+                  </p>
+                  <p id="bg-motion-desc" className="text-xs text-muted-foreground">
+                    The flowing colour behind the app. Off keeps it as a still image.
+                  </p>
+                </div>
+                <Switch
+                  aria-labelledby="bg-motion-label"
+                  aria-describedby="bg-motion-desc"
+                  checked={bgMotion === "on"}
+                  onCheckedChange={(on) => setBgMotion(on ? "on" : "off")}
+                />
               </div>
 
               <p className="border-t border-border/60 pt-4 text-xs text-muted-foreground">

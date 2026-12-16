@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Magnetic } from "@/components/app/motion";
 import { SkeletonRows, SkeletonCards } from "@/components/app/Skeletons";
 import { EmptyState as Empty } from "@/components/app/Illustrations";
 import { useAuth } from "@/context/AuthContext";
@@ -257,13 +258,15 @@ function MeetingsPage() {
         title="Meetings"
         description="Your calendar of customer conversations."
         actions={
-          <Button
-            size="sm"
-            onClick={() => openAdd()}
-            className="bg-primary text-primary-foreground"
-          >
-            <Plus className="mr-2 h-4 w-4" /> Schedule
-          </Button>
+          <Magnetic>
+            <Button
+              size="sm"
+              onClick={() => openAdd()}
+              className="bg-primary text-primary-foreground"
+            >
+              <Plus className="mr-2 h-4 w-4" /> Schedule
+            </Button>
+          </Magnetic>
         }
       />
 

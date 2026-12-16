@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Magnetic } from "@/components/app/motion";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { KeyRound, Loader2, Lock } from "lucide-react";
@@ -124,13 +125,15 @@ function ResetPage() {
           )}
         </div>
 
-        <Button
-          type="submit"
-          disabled={loading}
-          className="h-11 w-full bg-primary text-primary-foreground shadow-soft"
-        >
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Reset password"}
-        </Button>
+        <Magnetic className="flex w-full" strength={0.08}>
+          <Button
+            type="submit"
+            disabled={loading}
+            className="h-11 w-full bg-primary text-primary-foreground shadow-soft"
+          >
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Reset password"}
+          </Button>
+        </Magnetic>
       </form>
     </div>
   );
